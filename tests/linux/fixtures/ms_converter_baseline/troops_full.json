@@ -1,0 +1,168 @@
+[
+  {
+    "face_code_2": "0x0", 
+    "face_code_1": "0x00000000000000000000000000000000112210F47DE98115", 
+    "reserved": 0, 
+    "name": "Recruit", 
+    "faction": {
+      "raw_value": "kingdom_1", 
+      "symbolic": "fac_kingdom_1"
+    }, 
+    "skills": {
+      "raw_value": "3", 
+      "symbolic": "0x3"
+    }, 
+    "inventory": [
+      "itm_sword", 
+      "itm_dummy"
+    ], 
+    "scene": "scn_town_1", 
+    "troop_image": "mesh_troop", 
+    "proficiencies": {
+      "symbolic": "wp_one_handed(10)", 
+      "parsed": {
+        "raw_value": 10, 
+        "archery": 0, 
+        "one_handed": 10, 
+        "two_handed": 0, 
+        "throwing": 0, 
+        "polearm": 0, 
+        "crossbow": 0, 
+        "firearm": 0
+      }
+    }, 
+    "entry_point": 3, 
+    "name_plural": "Recruits", 
+    "upgrades": [
+      "trp_footman"
+    ], 
+    "attributes": {
+      "symbolic": "str_6|agi_2|int_3|cha_4", 
+      "parsed": {
+        "cha": 4, 
+        "agi": 2, 
+        "level": 0, 
+        "int": 3, 
+        "raw_value": "67305990", 
+        "str": 6
+      }
+    }, 
+    "id": "trp_recruit", 
+    "scene_raw_value": 196609, 
+    "flags": {
+      "raw_value": "17", 
+      "decomposed": [
+        "tf_mounted", 
+        "tf_hero"
+      ], 
+      "symbolic": "tf_mounted|tf_hero"
+    }
+  }, 
+  {
+    "face_code_2": "0x0", 
+    "face_code_1": "0x0", 
+    "reserved": 0, 
+    "name": "Footman", 
+    "faction": {
+      "raw_value": "commoners", 
+      "symbolic": "fac_commoners"
+    }, 
+    "skills": {
+      "raw_value": "0", 
+      "symbolic": "0"
+    }, 
+    "inventory": [], 
+    "scene": "scn_none", 
+    "troop_image": "", 
+    "proficiencies": {
+      "symbolic": "0", 
+      "parsed": {
+        "raw_value": 0, 
+        "archery": 0, 
+        "one_handed": 0, 
+        "two_handed": 0, 
+        "throwing": 0, 
+        "polearm": 0, 
+        "crossbow": 0, 
+        "firearm": 0
+      }
+    }, 
+    "entry_point": -1, 
+    "name_plural": "Footmen", 
+    "upgrades": [
+      "trp_veteran", 
+      "trp_recruit"
+    ], 
+    "attributes": {
+      "symbolic": "0", 
+      "parsed": {
+        "cha": 0, 
+        "agi": 0, 
+        "level": 0, 
+        "int": 0, 
+        "raw_value": "0", 
+        "str": 0
+      }
+    }, 
+    "id": "trp_footman", 
+    "scene_raw_value": 0, 
+    "flags": {
+      "raw_value": "0", 
+      "decomposed": [], 
+      "symbolic": "0"
+    }
+  }, 
+  {
+    "face_code_2": "0x0", 
+    "face_code_1": "0x0", 
+    "reserved": 0, 
+    "name": "Veteran", 
+    "faction": {
+      "raw_value": "kingdom_1", 
+      "symbolic": "fac_kingdom_1"
+    }, 
+    "skills": {
+      "raw_value": "0", 
+      "symbolic": "0"
+    }, 
+    "inventory": [], 
+    "scene": "scn_none", 
+    "troop_image": "", 
+    "proficiencies": {
+      "symbolic": "wp_one_handed(400)", 
+      "parsed": {
+        "raw_value": 400, 
+        "archery": 0, 
+        "one_handed": 400, 
+        "two_handed": 0, 
+        "throwing": 0, 
+        "polearm": 0, 
+        "crossbow": 0, 
+        "firearm": 0
+      }
+    }, 
+    "entry_point": -1, 
+    "name_plural": "Veterans", 
+    "upgrades": [], 
+    "attributes": {
+      "symbolic": "0", 
+      "parsed": {
+        "cha": 0, 
+        "agi": 0, 
+        "level": 0, 
+        "int": 0, 
+        "raw_value": "0", 
+        "str": 0
+      }
+    }, 
+    "id": "trp_veteran", 
+    "scene_raw_value": 0, 
+    "flags": {
+      "raw_value": "16", 
+      "decomposed": [
+        "tf_hero"
+      ], 
+      "symbolic": "tf_hero"
+    }
+  }
+]

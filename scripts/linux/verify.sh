@@ -63,7 +63,17 @@ mkdir -p "$PROJECT_ROOT/Logs" "$PROJECT_ROOT/TestResults"
 echo "[verify] Unity:   $UNITY"
 echo "[verify] Project: $PROJECT_ROOT"
 echo "[verify] Project Version: ${PROJECT_UNITY_VERSION:-unknown}"
-echo "[verify] Step 1/2: batchmode compile (Logs/linux-compile.log)"
+echo "[verify] Step 1/3: Linux tool smoke (Logs/linux-smoke.log)"
+
+if ! bash "$PROJECT_ROOT/scripts/linux/smoke_tools.sh" >"$PROJECT_ROOT/Logs/linux-smoke.log" 2>&1; then
+  cat "$PROJECT_ROOT/Logs/linux-smoke.log" >&2
+  echo "[verify] ERROR: Linux tool smoke failed. See Logs/linux-smoke.log" >&2
+  exit 8
+fi
+
+echo "[verify] Smoke OK"
+
+echo "[verify] Step 2/3: batchmode compile (Logs/linux-compile.log)"
 
 "$UNITY" -batchmode -nographics -quit \
   -projectPath "$PROJECT_ROOT" \
@@ -82,7 +92,7 @@ fi
 
 echo "[verify] Compile OK"
 
-echo "[verify] Step 2/2: EditMode tests (Logs/linux-tests.log, TestResults/editmode.xml)"
+echo "[verify] Step 3/3: EditMode tests (Logs/linux-tests.log, TestResults/editmode.xml)"
 
 "$UNITY" -batchmode -nographics \
   -projectPath "$PROJECT_ROOT" \
@@ -107,7 +117,7 @@ if [ "$test_status" -ne 0 ]; then
   exit 7
 fi
 
-echo "[verify] PASS: compile 0 errors, EditMode tests failed=\"0\""
-echo "[verify] Logs: Logs/linux-compile.log Logs/linux-tests.log"
+echo "[verify] PASS: smoke OK, compile 0 errors, EditMode tests failed=\"0\""
+echo "[verify] Logs: Logs/linux-smoke.log Logs/linux-compile.log Logs/linux-tests.log"
 echo "[verify] Results: TestResults/editmode.xml"
 exit 0

@@ -1,0 +1,124 @@
+[
+  {
+    "index": 0, 
+    "mesh_name": "skybox_day", 
+    "sun_heading": 45.0, 
+    "postfx": 0, 
+    "sun_altitude": 60.0, 
+    "ambient_color": {
+      "html_clamped": "#19334C", 
+      "r": 0.1, 
+      "b": 0.3, 
+      "g": 0.2
+    }, 
+    "hemi_color": {
+      "html_clamped": "#7F99B2", 
+      "r": 0.5, 
+      "b": 0.7, 
+      "g": 0.6
+    }, 
+    "flare_strength": 1.0, 
+    "fog": {
+      "color": {
+        "raw_value": 2158672844, 
+        "argb": [
+          128, 
+          170, 
+          187, 
+          204
+        ], 
+        "html": "#AABBCC", 
+        "hex": "0x80AABBCC"
+      }, 
+      "start_distance": 100.0
+    }, 
+    "flags": {
+      "raw_value": 536870944, 
+      "symbolic": "sf_day|sf_clouds_2|sf_HDR", 
+      "hex": "0x20000020", 
+      "render_flags": [
+        {
+          "hex": "0x20000000", 
+          "name": "sf_HDR", 
+          "value": 536870912
+        }
+      ], 
+      "time_of_day": {
+        "name": "sf_day", 
+        "value": 0
+      }, 
+      "cloud_density": {
+        "name": "sf_clouds_2", 
+        "value": 32, 
+        "level": 2
+      }
+    }, 
+    "sun_color": {
+      "html_clamped": "#FFE5CC", 
+      "r": 1.0, 
+      "b": 0.8, 
+      "g": 0.9
+    }
+  }, 
+  {
+    "index": 1, 
+    "mesh_name": "skybox_night", 
+    "sun_heading": 0.0, 
+    "postfx": 0, 
+    "sun_altitude": 30.0, 
+    "ambient_color": {
+      "html_clamped": "#020205", 
+      "r": 0.01, 
+      "b": 0.02, 
+      "g": 0.01
+    }, 
+    "hemi_color": {
+      "html_clamped": "#0C0C19", 
+      "r": 0.05, 
+      "b": 0.1, 
+      "g": 0.05
+    }, 
+    "flare_strength": 0.0, 
+    "fog": {
+      "color": {
+        "raw_value": 4278190080, 
+        "argb": [
+          255, 
+          0, 
+          0, 
+          0
+        ], 
+        "html": "#000000", 
+        "hex": "0xFF000000"
+      }, 
+      "start_distance": 50.0
+    }, 
+    "flags": {
+      "raw_value": 268435458, 
+      "symbolic": "sf_night|sf_no_shadows", 
+      "hex": "0x10000002", 
+      "render_flags": [
+        {
+          "hex": "0x10000000", 
+          "name": "sf_no_shadows", 
+          "value": 268435456
+        }
+      ], 
+      "time_of_day": {
+        "name": "sf_night", 
+        "value": 2
+      }, 
+      "cloud_density": {
+        "name": "sf_clouds_0", 
+        "value": 0, 
+        "level": 0
+      }
+    }, 
+    "sun_color": {
+      "html_clamped": "#33334C", 
+      "r": 0.2, 
+      "b": 0.3, 
+      "g": 0.2
+    }
+  }
+]

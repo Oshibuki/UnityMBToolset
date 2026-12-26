@@ -1,0 +1,87 @@
+[
+  {
+    "name": "Village", 
+    "faction": {
+      "name": "fac_commoners", 
+      "value": "commoners"
+    }, 
+    "menu": {
+      "name": "no_menu", 
+      "value": 0
+    }, 
+    "total_troops": {
+      "max": 7, 
+      "range": "3-7", 
+      "min": 3
+    }, 
+    "stacks": [
+      {
+        "troop_id": "trp_recruit", 
+        "is_prisoner": false, 
+        "member_flags": {
+          "raw_value": 2, 
+          "decomposed": [
+            {
+              "hex": "0x2", 
+              "name": "pmf_follow_player", 
+              "value": 2
+            }
+          ], 
+          "hex": "0x2"
+        }, 
+        "max_count": 5, 
+        "troop_name": "trp_recruit", 
+        "range": "2-5", 
+        "min_count": 2
+      }, 
+      {
+        "troop_id": "trp_footman", 
+        "is_prisoner": false, 
+        "member_flags": {
+          "raw_value": 0, 
+          "hex": "0x0"
+        }, 
+        "max_count": 2, 
+        "troop_name": "trp_footman", 
+        "range": "1-2", 
+        "min_count": 1
+      }
+    ], 
+    "flags": {
+      "raw_value": 512, 
+      "decomposed": [
+        {
+          "hex": "0x200", 
+          "name": "pf_is_ship", 
+          "value": 512
+        }
+      ], 
+      "raw_flags_hex": "0x200", 
+      "flag_bits_only_hex": "0x200"
+    }, 
+    "personality": {
+      "raw_value": 72, 
+      "courage": {
+        "hex": "0x8", 
+        "name": "courage_neutral", 
+        "value": 8, 
+        "description": "neutral"
+      }, 
+      "hex": "0x48", 
+      "preset": "merchant_personality", 
+      "aggressiveness": {
+        "hex": "0x40", 
+        "name": "aggressiveness_high", 
+        "value": 64, 
+        "level": 4
+      }
+    }, 
+    "id": "pt_village", 
+    "num_stacks": 2, 
+    "icon": {
+      "hex": "0x0", 
+      "id": 0, 
+      "name": "icon_village"
+    }
+  }
+]

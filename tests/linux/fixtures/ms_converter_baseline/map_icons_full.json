@@ -1,0 +1,33 @@
+[
+  {
+    "sound": {
+      "name": "snd_swing", 
+      "value": 1
+    }, 
+    "scale": 1.2, 
+    "mesh_name": "mesh_town_icon", 
+    "offset_x": 0.1, 
+    "offset_y": 0.2, 
+    "offset_z": 0.0, 
+    "flags": {
+      "raw": 1, 
+      "decomposed": [
+        "mcn_no_shadow"
+      ], 
+      "hex": "0x1"
+    }, 
+    "triggers_raw": "[\n        (ti_on_map_icon_init, [(play_sound, snd_swing)]", 
+    "id": "icon_town"
+  }, 
+  {
+    "sound": null, 
+    "scale": 1.0, 
+    "flags": {
+      "raw": 0, 
+      "decomposed": [], 
+      "hex": "0x0"
+    }, 
+    "id": "icon_village", 
+    "mesh_name": "mesh_village_icon"
+  }
+]

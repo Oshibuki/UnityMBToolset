@@ -1,0 +1,74 @@
+[
+  {
+    "index": 0, 
+    "face_keys": [
+      {
+        "max_value": 100, 
+        "min_value": 0, 
+        "unknown_1": 0, 
+        "name": "face_key_1", 
+        "morph_key": 0
+      }
+    ], 
+    "hair_textures": [
+      "hair_tex"
+    ], 
+    "scale": 1.0, 
+    "head_mesh": "head_mesh", 
+    "body_mesh": "body_mesh", 
+    "calf_mesh": "calf_mesh", 
+    "face_key_constraints": [
+      {
+        "threshold": 0.5, 
+        "comparison": "greater_than", 
+        "terms": [
+          {
+            "coefficient": 1, 
+            "face_key_index": 0
+          }, 
+          {
+            "coefficient": 2, 
+            "face_key_index": 1
+          }
+        ], 
+        "comparison_value": 1
+      }
+    ], 
+    "beard_textures": [
+      "beard_tex"
+    ], 
+    "face_textures": [
+      {
+        "texture_name": "face_tex", 
+        "hair_colors": [
+          "0x111111"
+        ], 
+        "skin_colors": [
+          "0x00ffffff", 
+          "0x00eeeeee"
+        ], 
+        "base_color": "0x00ffccaa"
+      }
+    ], 
+    "flags": "skf_use_morph_key_10", 
+    "hair_meshes": [
+      "hair_a"
+    ], 
+    "beard_meshes": [
+      "beard_a"
+    ], 
+    "flags_raw": 1, 
+    "hand_mesh": "hand_mesh", 
+    "blood_particles_1": "psys_fire", 
+    "blood_particles_2": "psys_smoke", 
+    "voices": [
+      {
+        "sound_id": 0, 
+        "type": "voice_die", 
+        "type_id": 0
+      }
+    ], 
+    "id": "skel_man", 
+    "skeleton": "skel_human"
+  }
+]

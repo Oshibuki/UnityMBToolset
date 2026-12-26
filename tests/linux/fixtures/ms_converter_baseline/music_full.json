@@ -1,0 +1,60 @@
+[
+  {
+    "index": 0, 
+    "filename": "town.ogg", 
+    "flags": {
+      "raw_value": 268435457, 
+      "is_module_track": true, 
+      "hex": "0x10000001", 
+      "culture_names": [
+        "Swadian"
+      ], 
+      "symbolic": "mtf_culture_1|mtf_module_track", 
+      "cultures": [
+        {
+          "hex": "0x1", 
+          "name": "mtf_culture_1", 
+          "value": 1
+        }
+      ]
+    }, 
+    "id": "track_town", 
+    "continue_flags": {
+      "raw_value": 4, 
+      "culture_names": [
+        "Khergit"
+      ], 
+      "hex": "0x4", 
+      "symbolic": "mtf_culture_3", 
+      "cultures": [
+        {
+          "hex": "0x4", 
+          "name": "mtf_culture_3", 
+          "value": 4
+        }
+      ]
+    }
+  }, 
+  {
+    "index": 1, 
+    "filename": "battle.ogg", 
+    "flags": {
+      "raw_value": 256, 
+      "playback": [
+        {
+          "hex": "0x100", 
+          "name": "mtf_persist_until_finished", 
+          "value": 256
+        }
+      ], 
+      "hex": "0x100", 
+      "symbolic": "mtf_persist_until_finished"
+    }, 
+    "id": "track_battle", 
+    "continue_flags": {
+      "raw_value": 0, 
+      "hex": "0x0", 
+      "symbolic": "0"
+    }
+  }
+]

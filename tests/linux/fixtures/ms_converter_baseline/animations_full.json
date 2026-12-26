@@ -1,0 +1,123 @@
+[
+  {
+    "index": 0, 
+    "anim_flags": {
+      "raw_value": 268435457, 
+      "decomposed": [
+        {
+          "hex": "0x1", 
+          "name": "acf_synch_with_horse", 
+          "value": 1
+        }
+      ], 
+      "hex": "0x10000001", 
+      "anim_length": 16, 
+      "symbolic": "acf_synch_with_horse|acf_anim_length(16)"
+    }, 
+    "sequences": [
+      {
+        "resource": "anim_swing", 
+        "end_frame": 10, 
+        "displacement": {
+          "y": 0.0, 
+          "x": 0.0, 
+          "z": 0.0
+        }, 
+        "begin_frame": 0, 
+        "sound_triggers": null, 
+        "flags": {
+          "raw_value": 268435712, 
+          "decomposed": [
+            {
+              "hex": "0x100", 
+              "name": "arf_make_walk_sound", 
+              "value": 256
+            }, 
+            {
+              "hex": "0x10000000", 
+              "name": "arf_cyclic", 
+              "value": 268435456
+            }
+          ], 
+          "hex": "0x10000100", 
+          "symbolic": "arf_make_walk_sound|arf_cyclic", 
+          "blend_in": 0
+        }, 
+        "duration": 0.5, 
+        "progress_ratio": 1.0
+      }, 
+      {
+        "resource": "anim_swing_2", 
+        "end_frame": 20, 
+        "displacement": {
+          "y": 0.25, 
+          "x": 0.5, 
+          "z": 0.0
+        }, 
+        "begin_frame": 10, 
+        "sound_triggers": null, 
+        "flags": {
+          "raw_value": 0, 
+          "decomposed": [], 
+          "hex": "0x0", 
+          "symbolic": "0", 
+          "blend_in": 0
+        }, 
+        "duration": 0.25
+      }
+    ], 
+    "sequence_count": 2, 
+    "master_flags": {
+      "priority": 0, 
+      "raw_value": 33619968, 
+      "decomposed": [
+        {
+          "hex": "0x10000", 
+          "name": "amf_start_instantly", 
+          "value": 65536
+        }, 
+        {
+          "hex": "0x2000000", 
+          "name": "amf_play", 
+          "value": 33554432
+        }
+      ], 
+      "hex": "0x2010000", 
+      "symbolic": "amf_start_instantly|amf_play"
+    }, 
+    "id": "anim_swing"
+  }, 
+  {
+    "index": 1, 
+    "anim_flags": {
+      "raw_value": 0, 
+      "decomposed": [], 
+      "hex": "0x0", 
+      "symbolic": "0"
+    }, 
+    "sequences": [
+      {
+        "duration": 1.0, 
+        "resource": "anim_idle", 
+        "end_frame": 30, 
+        "flags": {
+          "raw_value": 2, 
+          "decomposed": [], 
+          "hex": "0x2", 
+          "symbolic": "arf_blend_in_1", 
+          "blend_in": 1
+        }, 
+        "begin_frame": 0
+      }
+    ], 
+    "sequence_count": 1, 
+    "master_flags": {
+      "priority": 0, 
+      "raw_value": 0, 
+      "decomposed": [], 
+      "hex": "0x0", 
+      "symbolic": "0"
+    }, 
+    "id": "anim_idle"
+  }
+]

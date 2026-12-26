@@ -1,0 +1,105 @@
+[
+  {
+    "property_flags": {
+      "raw_flags_value": 12289, 
+      "decomposed": [
+        {
+          "hex": "0x1000", 
+          "name": "itp_merchandise", 
+          "value": 4096
+        }, 
+        {
+          "hex": "0x2000", 
+          "name": "itp_primary", 
+          "value": 8192
+        }
+      ], 
+      "raw_flags_hex": "0x3001", 
+      "property_bits_only_hex": "0x3000"
+    }, 
+    "modifier_bits": {
+      "raw_value": "2", 
+      "decomposed": [
+        {
+          "hex": "0x2", 
+          "name": "imodbit_balanced", 
+          "value": 2
+        }
+      ], 
+      "hex": "0x2"
+    }, 
+    "stats": {
+      "raw_expression": "118", 
+      "functions": "weight(2)|spd_rtng(100)|swing_damage(20,cut)"
+    }, 
+    "name": "Dummy Sword", 
+    "triggers": "[(ti_on_item_use, [(play_sound, snd_click)])]", 
+    "value": 100, 
+    "capabilities": {
+      "raw_value": "1", 
+      "decomposed": [
+        {
+          "hex": "0x1", 
+          "name": "itc_parry_onehanded", 
+          "value": 1
+        }
+      ], 
+      "hex": "0x1"
+    }, 
+    "item_type": {
+      "hex": "0x1", 
+      "name": "itp_type_one_handed_wpn", 
+      "value": 1
+    }, 
+    "meshes": [
+      {
+        "usage_type": "0", 
+        "modifier": "0", 
+        "usage_type_name": "imodbit_plain", 
+        "mesh_name": "mesh_sword"
+      }
+    ], 
+    "factions": [
+      {
+        "faction_id": "kingdom_1", 
+        "faction_name": "unknown_faction"
+      }
+    ], 
+    "id": "itm_dummy"
+  }, 
+  {
+    "property_flags": {
+      "raw_flags_value": 2, 
+      "raw_flags_hex": "0x2", 
+      "property_bits_only_hex": "0x0"
+    }, 
+    "modifier_bits": {
+      "raw_value": "0", 
+      "hex": "0x0"
+    }, 
+    "stats": {
+      "raw_expression": "0", 
+      "functions": null
+    }, 
+    "name": "Axe", 
+    "capabilities": {
+      "raw_value": "0", 
+      "hex": "0x0"
+    }, 
+    "item_type": {
+      "hex": "0x2", 
+      "name": "itp_type_two_handed_wpn", 
+      "value": 2
+    }, 
+    "meshes": [
+      {
+        "usage_type": "256", 
+        "modifier": "0", 
+        "usage_type_name": "ixmesh_carry", 
+        "mesh_name": "mesh_axe"
+      }
+    ], 
+    "value": 50, 
+    "id": "itm_axe"
+  }
+]

@@ -1,0 +1,53 @@
+[
+  {
+    "index": 0, 
+    "sample_count": 2, 
+    "flags": {
+      "raw_value": 2641, 
+      "hex": "0xa51", 
+      "decomposed": [
+        {
+          "hex": "0x1", 
+          "name": "sf_2d", 
+          "value": 1
+        }
+      ], 
+      "symbolic": "sf_2d|sf_priority_5|sf_vol_10", 
+      "volume": 10, 
+      "is_2d": true, 
+      "is_looping": false, 
+      "priority": 5
+    }, 
+    "samples": [
+      "click.wav", 
+      "click.ogg"
+    ], 
+    "formats": [
+      "ogg", 
+      "wav"
+    ], 
+    "id": "snd_click", 
+    "has_samples": true
+  }, 
+  {
+    "index": 1, 
+    "sample_count": 1, 
+    "flags": {
+      "raw_value": 0, 
+      "hex": "0x0", 
+      "symbolic": "0", 
+      "volume": 0, 
+      "is_2d": false, 
+      "is_looping": false, 
+      "priority": 0
+    }, 
+    "samples": [
+      "swing.wav"
+    ], 
+    "formats": [
+      "wav"
+    ], 
+    "id": "snd_swing", 
+    "has_samples": true
+  }
+]
