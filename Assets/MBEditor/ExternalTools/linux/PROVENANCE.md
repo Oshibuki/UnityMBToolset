@@ -96,3 +96,42 @@
   - `export`：data.json 语义一致；Meshes/Skeletons/Animations/Collisions 文件统一换行后
     逐字节一致；导出目录再次 `import` 的 BRF 与 Windows 基线**逐字节一致**；
   - CLI smoke 与 EditMode 测试均不调用 Wine。
+
+## TerrainGenerator（UMB-L14）
+
+- 上游核心源码：<https://github.com/Swyter/warband-terraingen>，固定提交
+  `41e221857a55219d1e9ba01f08d255cc0fd5fc2d`（2012 年 `@cmpxchg8b` 的 TerrainGen 代码，
+  由 Swyter 恢复并公开）。上游仓库**没有 LICENSE 文件**，README 仅致谢 `@cmpxchg8b`/Swyter；
+  本目录的核心算法移植（`native/terraingen/TerrainGenerator.*`、`Perlin.*`、`Utils.*`、
+  `Vector2.*`、`Vector4.*`）来自该仓库。由于上游未声明许可证，正式再分发前需确认授权；
+  当前按“保留上游署名、未声明许可证”的方式随工程记录。
+- Windows exe 扩展部分：仓库内 `Assets/MBEditor/ExternalTools/TerrainGenerator/TerrainGenerator.exe`
+  的 CLI、导出器（`heightmap.txt`/`normals.txt`/`layers_info.txt`/`region_config.txt`/
+  `tlt_*.txt`）以及 flora 扩展（`--flora`/`--flora-db`/`--flora-json`/`--flora-csv`/`--all`）
+  没有公开源码。本目录的 `main.cpp`、`Exporter.*`、`FloraGenerator.*` 由本项目依据
+  原 exe 的运行输出与反汇编行为重新编写，并用 Wine 11 运行原 exe 的基线逐项校验。
+- Linux 适配（`native/terraingen/LINUX-PORT.md`）：
+  1. 去除仅 Windows 可用的头文件/调用，改为标准 C++17，运行时仅依赖
+     libstdc++/libm/libgcc_s/libc；构建脚本 `scripts/linux/build_terraingen.sh`；
+  2. 保留原 exe 的 CLI 形态与输出文件名/文本格式：`<output_directory> <hex_terrain_code>
+     [--flora-db <path>] [--flora] [--flora-json] [--flora-csv] [--all]`；
+  3. 未初始化成员 `m_positionNoiseRandomness` 在 Linux 上确定性置零；
+  4. 标准库数学函数与 MSVC 结果的差异由基线容差覆盖；输出使用 LF（Windows exe 为 CRLF，
+     比较脚本统一换行）。
+- 基线对照（合成 fixture，见 `tests/linux/fixtures/README.md` 与
+  `docs/linux/iteration-4-verification.md`）：
+  - 提交的基线为 Wine 11 运行原 exe 对合成 region 3 hash + 合成 `flora_db.json`、
+    参数 `--flora --flora-json --flora-db` 的输出；
+  - 开发期还对比了 10 个 region（含默认内置 flora 种类）及 align/colony_properties 合成
+    数据库：`heightmap.txt`/`layers_info.txt`/`region_config.txt` 文本一致；
+    `normals.txt` 与 `tlt_*.txt` 浮点最大误差约 `1e-6`（相对容差 `2e-5`）；
+    `flora.json` 结构一致、实例数值最大误差约 `1e-6`（容差 `1e-5`）；
+    CSV 文本一致（CRLF 归一化后）。
+  - 说明：计划文档中列出的 `mesh.txt` 并不由原 Windows exe 生成（基线中无该文件），
+    原生工具按原 exe 行为不生成 `mesh.txt`；C# 侧实际使用 `heightmap.txt`、
+    `normals.txt`、`layers_info.txt`、`region_config.txt`、`tlt_*.txt` 与 `flora.json`。
+- C# 调用链：`MBTerrainGeneratorHelpers.ExtractHashData` →
+  `MBToolResolver.Resolve(MBTool.TerrainGenerator)` → `ExternalTools/linux/TerrainGenerator`
+  → `MBProcessRunner`；调用点包括 `MBSceneImporter.cs:768`、`MBSceneDataManager.cs:955`、
+  `MBRegenerationHelper.cs:904`。Windows 路径解析仍返回原
+  `TerrainGenerator/TerrainGenerator.exe`，原 exe 未改动。

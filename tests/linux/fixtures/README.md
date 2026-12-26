@@ -50,3 +50,24 @@
   `texconv.exe` 在 Wine 下的重采样/生成 mipmap 基线表现为最近邻采样；Linux 工具默认模式
   复刻了该基线（详见 `Assets/MBEditor/ExternalTools/linux/PROVENANCE.md`）。基线 JSON 中
   manifold 碰撞体的 `flags` 来自上游未初始化字段，比较脚本会归一化为 0。
+
+### Iteration 4 新增 fixture（UMB-L14）
+
+- `terraingen/flora_db.json`：手写的最小合成 flora 数据库（`flora_oak` tree + `flora_grass`
+  grass，仅使用合成 mesh/id/密度值）。
+- `terraingen/baseline_r3/`：Wine 11 下用原 `TerrainGenerator.exe` 对合成 region 3 hash
+  `0x00000000364c8a1e80014050000060680001093200003039`、参数
+  `--flora --flora-json --flora-db <flora_db.json>` 生成的基线输出（文本已统一为 LF）：
+  `heightmap.txt`、`normals.txt`、`layers_info.txt`、`region_config.txt`、
+  `tlt_{rock,earth,green,riverbed}.txt`、`flora.json`。
+- 基线生成命令示例（仅开发期对照，Wine 不是交付工具依赖）：
+  ```bash
+  WINE=/opt/deepin-wine11-stable/bin/wine
+  TG=Assets/MBEditor/ExternalTools/TerrainGenerator/TerrainGenerator.exe
+  "$WINE" "$TG" 'Z:\\...\baseline_r3' \
+    0x00000000364c8a1e80014050000060680001093200003039 \
+    --flora --flora-json --flora-db 'Z:\\...\flora_db.json'
+  ```
+- 说明：原 `TerrainGenerator.exe` 不生成 `mesh.txt`（基线文件集中无该文件），Linux 原生实现
+  按原行为不输出该文件。基线版本在合成案例上的数值容差见
+  `scripts/linux/compare_terraingen.py` 与 `docs/linux/iteration-4-verification.md`。

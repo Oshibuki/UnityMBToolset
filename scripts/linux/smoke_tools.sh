@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Iteration 2/3 CLI smoke: native Linux SCO tools (UMB-L10), ms_converter (UMB-L11),
-# texconv DDS processing (UMB-L13) and brf_sync (UMB-L12).
+# Iteration 2/3/4 CLI smoke: native Linux SCO tools (UMB-L10), ms_converter (UMB-L11),
+# texconv DDS processing (UMB-L13), brf_sync (UMB-L12) and TerrainGenerator (UMB-L14).
 # Uses only synthetic fixtures under tests/linux/fixtures; no Windows/Wine dependency.
 set -uo pipefail
 
@@ -11,6 +11,7 @@ FIXTURES="$PROJECT_ROOT/tests/linux/fixtures"
 COMPARE_SCRIPT="$SCRIPT_DIR/compare_ms_json.py"
 COMPARE_DDS_SCRIPT="$SCRIPT_DIR/compare_dds.py"
 COMPARE_BRF_SCRIPT="$SCRIPT_DIR/compare_brf.py"
+COMPARE_TERRAINGEN_SCRIPT="$SCRIPT_DIR/compare_terraingen.py"
 
 fail() {
   echo "[smoke] FAIL: $*" >&2
@@ -25,7 +26,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   fail "python3 not found on PATH"
 fi
 
-for tool in mab_sco_unpack mab_sco_repack ms_converter texconv brf_sync; do
+for tool in mab_sco_unpack mab_sco_repack ms_converter texconv brf_sync TerrainGenerator; do
   [ -f "$TOOLS_DIR/$tool" ] || fail "missing tool: $TOOLS_DIR/$tool"
   [ -x "$TOOLS_DIR/$tool" ] || fail "tool is not executable (chmod +x required): $TOOLS_DIR/$tool"
 done
@@ -215,5 +216,26 @@ if "$TOOLS_DIR/brf_sync" info "$TMP_ROOT/does-not-exist.brf" "$TMP_ROOT/brf/bad"
 fi
 step "brf_sync: PASS (import BRF byte-identical, info/export match Windows baseline)"
 
-echo "[smoke] PASS: SCO, ms_converter, texconv (DDS), brf_sync native smoke + Windows baseline match"
+# ---------------------------------------------------------------------------
+# 5) TerrainGenerator: ExtractHashData + flora JSON (UMB-L14)
+# ---------------------------------------------------------------------------
+step "TerrainGenerator: terrain hash extract + flora JSON against Windows baseline"
+TERRAINGEN_CASE="$FIXTURES/terraingen"
+TERRAINGEN_HASH="0x00000000364c8a1e80014050000060680001093200003039"
+mkdir -p "$TMP_ROOT/terraingen"
+"$TOOLS_DIR/TerrainGenerator" "$TMP_ROOT/terraingen" "$TERRAINGEN_HASH" \
+  --flora --flora-json --flora-db "$TERRAINGEN_CASE/flora_db.json" \
+  >"$TMP_ROOT/terraingen.log" 2>&1 \
+  || fail "TerrainGenerator failed (see log below)\n$(cat "$TMP_ROOT/terraingen.log")"
+
+python3 "$COMPARE_TERRAINGEN_SCRIPT" "$TERRAINGEN_CASE/baseline_r3" "$TMP_ROOT/terraingen" \
+  || fail "TerrainGenerator output differs from Windows baseline"
+
+if "$TOOLS_DIR/TerrainGenerator" "$TMP_ROOT/does-not-exist/out" "$TERRAINGEN_HASH" --flora \
+  >"$TMP_ROOT/terraingen_bad.log" 2>&1; then
+  fail "TerrainGenerator returned exit code 0 for a missing output directory"
+fi
+step "TerrainGenerator: PASS (heightmap/normals/layers/flora match Windows baseline)"
+
+echo "[smoke] PASS: SCO, ms_converter, texconv (DDS), brf_sync, TerrainGenerator native smoke + Windows baseline match"
 exit 0

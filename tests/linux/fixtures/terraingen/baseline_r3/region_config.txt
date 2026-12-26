@@ -1,0 +1,8 @@
+RegionType=3
+Barrenness=0.19
+RockGroundSpec=0
+EarthGroundSpec=5
+GreenGroundSpec=2
+RiverbedGroundSpec=8
+Vegetation=0.5
+DisableGrass=0
