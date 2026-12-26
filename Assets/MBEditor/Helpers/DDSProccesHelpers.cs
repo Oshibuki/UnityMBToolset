@@ -1,45 +1,45 @@
-using UnityEngine;
-using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using UnityEditor;
+using UnityEngine;
 using Debug = UnityEngine.Debug;
 
 public static class DDSProccesHelpers
 {
     public static void FixMipmaps(string path, int expectedCount)
     {
-        string texconvPath = MBPathHelpers.TexConvPath();
-        if (!File.Exists(texconvPath))
+        MBToolResolution resolution = MBToolResolver.Resolve(MBTool.TexConv);
+        if (!resolution.IsAvailable)
         {
-            Debug.LogError("texconv.exe not found at: " + texconvPath);
+            Debug.LogError(resolution.ErrorMessage);
             return;
         }
 
-        string outputPath = Path.GetDirectoryName(path);
-
-        ProcessStartInfo processInfo = new ProcessStartInfo()
+        string outputPath = Path.GetDirectoryName(path) ?? "";
+        var arguments = new[]
         {
-            FileName = texconvPath,
-            Arguments = $"-m {expectedCount} -keepcoverage 1.0 -y -o \"" + outputPath + "\" \"" + path + "\"",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(texconvPath)
+            "-m", expectedCount.ToString(CultureInfo.InvariantCulture),
+            "-keepcoverage", "1.0",
+            "-y",
+            "-o", outputPath,
+            path
         };
 
-        using (Process process = Process.Start(processInfo))
+        MBProcessResult result = MBProcessRunner.RunPath(
+            resolution.Path, arguments, Path.GetDirectoryName(resolution.Path), MBProcessRunner.DefaultTimeoutMs);
+
+        if (!result.Success)
         {
-            process.WaitForExit();
+            Debug.LogError($"Failed to fix DDS mipmaps for {Path.GetFileName(path)}: {result.ErrorMessage}");
         }
     }
 
     public static void FixDimensions(string path, int width, int height)
     {
-        string texconvPath = MBPathHelpers.TexConvPath();
-        if (!File.Exists(texconvPath))
+        MBToolResolution resolution = MBToolResolver.Resolve(MBTool.TexConv);
+        if (!resolution.IsAvailable)
         {
-            Debug.LogError("texconv.exe not found at: " + texconvPath);
+            Debug.LogError(resolution.ErrorMessage);
             return;
         }
 
@@ -56,35 +56,29 @@ public static class DDSProccesHelpers
         Debug.LogWarning(
             $"Fixing dimensions for {Path.GetFileName(path)}: {width}x{height} -> {fixedWidth}x{fixedHeight}");
 
-        string outputPath = Path.GetDirectoryName(path);
+        string outputPath = Path.GetDirectoryName(path) ?? "";
 
-        // Run texconv to fix dimensions
-        string arguments = $"-w {fixedWidth} -h {fixedHeight} -keepcoverage 1.0 -y -o \"{outputPath}\" \"{path}\"";
-
-        ProcessStartInfo processInfo = new ProcessStartInfo()
+        var arguments = new[]
         {
-            FileName = texconvPath,
-            Arguments = arguments,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(texconvPath)
+            "-w", fixedWidth.ToString(CultureInfo.InvariantCulture),
+            "-h", fixedHeight.ToString(CultureInfo.InvariantCulture),
+            "-keepcoverage", "1.0",
+            "-y",
+            "-o", outputPath,
+            path
         };
 
-        using (Process process = Process.Start(processInfo))
+        MBProcessResult result = MBProcessRunner.RunPath(
+            resolution.Path, arguments, Path.GetDirectoryName(resolution.Path), MBProcessRunner.DefaultTimeoutMs);
+
+        if (result.Success)
         {
-            process.WaitForExit();
-            if (process.ExitCode == 0)
-            {
-                Debug.Log(
-                    $"DDS texture dimensions fixed: {Path.GetFileName(path)} (Dimensions: {fixedWidth}x{fixedHeight})");
-            }
-            else
-            {
-                string error = process.StandardError.ReadToEnd();
-                Debug.LogError($"Failed to fix DDS dimensions for {Path.GetFileName(path)}. Error: {error}");
-            }
+            Debug.Log(
+                $"DDS texture dimensions fixed: {Path.GetFileName(path)} (Dimensions: {fixedWidth}x{fixedHeight})");
+        }
+        else
+        {
+            Debug.LogError($"Failed to fix DDS dimensions for {Path.GetFileName(path)}: {result.ErrorMessage}");
         }
     }
 }

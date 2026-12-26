@@ -32,14 +32,55 @@ public class MBEditorSettings : ScriptableObject
 
     public bool MBValidPath()
     {
-        if (string.IsNullOrEmpty(_mbPath) || !Directory.Exists(_mbPath))
+        return ValidateWarbandPath(_mbPath, out _);
+    }
+
+    /// <summary>
+    /// Validates a Mount &amp; Blade: Warband installation directory.
+    /// Accepts native Linux (mb_warband_linux), Windows/Proton (mb_warband.exe) installs and
+    /// resolves Modules/Textures case-insensitively.
+    /// </summary>
+    public static bool ValidateWarbandPath(string path, out string reason)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            reason = "Path is empty.";
             return false;
+        }
 
-        bool hasExecutable = File.Exists(Path.Combine(_mbPath, "mb_warband.exe"));
-        bool hasModules = Directory.Exists(Path.Combine(_mbPath, "Modules"));
-        bool hasTextures = Directory.Exists(Path.Combine(_mbPath, "Textures"));
+        if (!Directory.Exists(path))
+        {
+            reason = $"Directory not found: {path}";
+            return false;
+        }
 
-        return hasExecutable && hasModules && hasTextures;
+        bool hasLinuxExecutable = MBFileSystemUtil.FileExistsCaseInsensitive(path, "mb_warband_linux");
+        bool hasWindowsExecutable = MBFileSystemUtil.FileExistsCaseInsensitive(path, "mb_warband.exe");
+        bool hasModules = MBFileSystemUtil.DirectoryExistsCaseInsensitive(path, "Modules");
+        bool hasTextures = MBFileSystemUtil.DirectoryExistsCaseInsensitive(path, "Textures");
+
+        if (!hasLinuxExecutable && !hasWindowsExecutable)
+        {
+            reason = "Expected mb_warband_linux or mb_warband.exe in the game folder.";
+            return false;
+        }
+
+        if (!hasModules)
+        {
+            reason = "Modules directory not found.";
+            return false;
+        }
+
+        if (!hasTextures)
+        {
+            reason = "Textures directory not found.";
+            return false;
+        }
+
+        reason = hasLinuxExecutable
+            ? "Valid (mb_warband_linux found)."
+            : "Valid (mb_warband.exe found).";
+        return true;
     }
 
     // Native Import Status - multi-level checks

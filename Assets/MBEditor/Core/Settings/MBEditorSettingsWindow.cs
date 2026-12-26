@@ -47,7 +47,12 @@ public class MBEditorSettingsWindow : EditorWindow
             validPathGame,
             "Mount&Blade game path Validated ✔",
             "Mount&Blade game folder path not Validated ⚠",
-            "Enter your Mount&Blade game path.\n Example: \n ../steamapps/common/MountBlade Warband",
+            "Enter your Mount&Blade game path.\n" +
+            "Windows / Proton example: ../steamapps/common/MountBlade Warband (contains mb_warband.exe)\n" +
+            "Linux native examples:\n" +
+            "  ~/.steam/steam/steamapps/common/MountBlade Warband (contains mb_warband_linux)\n" +
+            "  ~/.local/share/Steam/steamapps/common/MountBlade Warband\n" +
+            "The folder must contain Modules and Textures.",
             settings.MbPath,
             newPath =>
             {

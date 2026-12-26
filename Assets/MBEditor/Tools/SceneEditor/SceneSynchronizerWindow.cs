@@ -641,10 +641,9 @@ namespace MountAndBlade.ModdingToolkit
                 foreach (string dir in Directory.GetDirectories(modulesPath))
                 {
                     string name = Path.GetFileName(dir);
-                    string iniPath = Path.Combine(dir, "module.ini");
                     string modAssetPath = MBPathHelpers.ModAssetPath(name);
 
-                    if (File.Exists(iniPath) && File.Exists(modAssetPath))
+                    if (MBFileSystemUtil.FileExistsCaseInsensitive(dir, "module.ini") && File.Exists(modAssetPath))
                         modules.Add(name);
                 }
             }

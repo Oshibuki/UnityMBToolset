@@ -1,0 +1,66 @@
+[
+  {
+    "id": "itm_linux_test_sword",
+    "name": "Linux Test Sword",
+    "meshes": [
+      {
+        "mesh_name": "linux_test_sword",
+        "modifier": "8192",
+        "usage_type": "0"
+      },
+      {
+        "mesh_name": "linux_test_sword_scabbard",
+        "modifier": "0",
+        "usage_type": "1152921504606846976"
+      }
+    ],
+    "property_flags": {
+      "raw_flags_value": "131074"
+    },
+    "capabilities": {
+      "raw_value": "0"
+    },
+    "value": 250,
+    "stats": {
+      "raw_expression": "24",
+      "functions": ""
+    },
+    "modifier_bits": {
+      "raw_value": "1048575"
+    },
+    "triggers": "",
+    "factions": [
+      {
+        "faction_id": 0,
+        "faction_name": "player_faction"
+      }
+    ]
+  },
+  {
+    "id": "itm_linux_test_bread",
+    "name": "Linux Test Bread",
+    "meshes": [
+      {
+        "mesh_name": "linux_test_bread",
+        "modifier": "0",
+        "usage_type": "0"
+      }
+    ],
+    "property_flags": {
+      "raw_flags_value": "11"
+    },
+    "capabilities": {
+      "raw_value": "0"
+    },
+    "value": 8,
+    "stats": {
+      "raw_expression": "0",
+      "functions": ""
+    },
+    "modifier_bits": {
+      "raw_value": "0"
+    },
+    "triggers": "",
+    "factions": []
+  }
+]

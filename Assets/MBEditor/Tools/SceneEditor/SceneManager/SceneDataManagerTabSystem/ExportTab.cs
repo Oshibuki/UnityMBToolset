@@ -735,10 +735,11 @@ public class ExportTab : SceneDataManagerTabBase
         DrawHeader("SCO Repack");
 
         // Tool check
-        string toolPath = MBPathHelpers.MBScoRepackToolPath();
-        if (!File.Exists(toolPath))
+        MBToolResolution repackResolution = MBToolResolver.Resolve(MBTool.MBScoRepack);
+        string toolPath = repackResolution.Path;
+        if (!repackResolution.IsAvailable)
         {
-            EditorGUILayout.HelpBox($"Repack tool not found at:\n{toolPath}", MessageType.Error);
+            EditorGUILayout.HelpBox(repackResolution.ErrorMessage, MessageType.Error);
         }
 
         EditorGUILayout.Space(5);
@@ -760,7 +761,7 @@ public class ExportTab : SceneDataManagerTabBase
 
         // Repack buttons
         bool canRepack = manager.Module != null &&
-                         File.Exists(toolPath) &&
+                         repackResolution.IsAvailable &&
                          Directory.Exists(manager.EditorScoSceneDataPath);
 
         EditorGUILayout.BeginHorizontal();

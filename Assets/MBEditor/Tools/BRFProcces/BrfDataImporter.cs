@@ -63,9 +63,9 @@ namespace MountAndBlade.ModdingToolkit
         /// </summary>
         public bool LoadDataJson()
         {
-            string jsonPath = Path.Combine(_brfFolderPath, "data.json");
+            string jsonPath = MBFileSystemUtil.FindFileInDirectory(_brfFolderPath, "data.json");
 
-            if (!File.Exists(jsonPath))
+            if (jsonPath == null)
             {
                 Debug.LogError($"data.json not found in: {_brfFolderPath}");
                 return false;
@@ -186,12 +186,12 @@ namespace MountAndBlade.ModdingToolkit
         {
             _localTextureFiles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            string texturesFolder = Path.Combine(_brfFolderPath, "Textures");
-            if (!Directory.Exists(texturesFolder)) return;
+            string texturesFolder = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(_brfFolderPath, "Textures");
+            if (string.IsNullOrEmpty(texturesFolder)) return;
 
             foreach (var pattern in TextureSearchPatterns)
             {
-                foreach (var file in Directory.EnumerateFiles(texturesFolder, pattern))
+                foreach (var file in MBFileSystemUtil.GetFilesCaseInsensitive(texturesFolder, pattern))
                 {
                     var name = Path.GetFileNameWithoutExtension(file);
                     _localTextureFiles.TryAdd(name, file);

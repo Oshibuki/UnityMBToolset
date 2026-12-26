@@ -6,7 +6,7 @@ public static class DDSPostprocessor
 {
     public static void Procces(string texturesFolder)
     {
-        string[] files = Directory.GetFiles(texturesFolder, "*.dds", SearchOption.AllDirectories);
+        string[] files = MBFileSystemUtil.GetFilesCaseInsensitive(texturesFolder, "*.dds", SearchOption.AllDirectories);
         foreach (string file in files)
         {
             ProcessDDSTexture(file);

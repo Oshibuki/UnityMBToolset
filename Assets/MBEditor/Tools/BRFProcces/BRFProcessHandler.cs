@@ -35,36 +35,16 @@ public static class BRFProcessHandler
             return;
         }
 
-        ProcessStartInfo processInfo = new ProcessStartInfo
-        {
-            FileName = executablePath,
-            Arguments = $"\"{sourcePath}\" \"{destinationPath}\" \"{parentFolderName}\"",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
+        MBProcessResult result = MBProcessRunner.RunPath(
+            executablePath, new[] { sourcePath, destinationPath, parentFolderName });
 
-        try
+        if (result.Success)
         {
-            using (Process process = Process.Start(processInfo))
-            {
-                process.WaitForExit();
-
-                if (process.ExitCode == 0)
-                {
-                    Debug.Log("BRF Process completed successfully.");
-                }
-                else
-                {
-                    string errorOutput = process.StandardError.ReadToEnd();
-                    Debug.LogError("BRF Process failed with error: " + errorOutput);
-                }
-            }
+            Debug.Log("BRF Process completed successfully.");
         }
-        catch (System.Exception ex)
+        else
         {
-            Debug.LogError("BRF An error occurred while executing the process: " + ex.Message);
+            Debug.LogError("BRF Process failed with error: " + result.ErrorMessage);
         }
     }
 }

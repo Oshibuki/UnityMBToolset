@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.IO;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -18,66 +18,38 @@ public static class ScoHelpers
             return;
         }
 
-        if (!System.IO.File.Exists(filePath))
+        if (!File.Exists(filePath))
         {
             Debug.LogError($"File not found: {filePath}");
             return;
         }
 
-        if (!System.IO.Directory.Exists(outputDirectory))
+        if (!Directory.Exists(outputDirectory))
         {
             Debug.Log($"Output directory does not exist. Creating: {outputDirectory}");
-            System.IO.Directory.CreateDirectory(outputDirectory);
+            Directory.CreateDirectory(outputDirectory);
         }
 
-        string arguments = $"\"{filePath}\" -o \"{outputDirectory}\"";
-        RunProcess(MBPathHelpers.MBScoUnpackToolPath(), arguments);
-    }
-
-    /// <summary>
-    /// Runs the specified process with the provided arguments.
-    /// </summary>
-    /// <param name="toolPath">Path to the mab_sco_unpack tool.</param>
-    /// <param name="arguments">Arguments to pass to the tool.</param>
-    private static void RunProcess(string toolPath, string arguments)
-    {
-        try
+        MBToolResolution resolution = MBToolResolver.Resolve(MBTool.MBScoUnpack);
+        if (!resolution.IsAvailable)
         {
-            if (!System.IO.File.Exists(toolPath))
-            {
-                Debug.LogError($"Tool not found at path: {toolPath}");
-                return;
-            }
-
-            Process process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = toolPath,
-                    Arguments = arguments,
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true
-                }
-            };
-
-            process.Start();
-
-            string output = process.StandardOutput.ReadToEnd();
-            string error = process.StandardError.ReadToEnd();
-
-            process.WaitForExit();
-
-            Debug.Log($"Output: {output}");
-            if (!string.IsNullOrEmpty(error))
-            {
-                Debug.LogError($"Error: {error}");
-            }
+            Debug.LogError(resolution.ErrorMessage);
+            return;
         }
-        catch (System.Exception ex)
+
+        var arguments = new[] { filePath, "-o", outputDirectory };
+        MBProcessResult result = MBProcessRunner.RunPath(resolution.Path, arguments, null, MBProcessRunner.DefaultTimeoutMs);
+
+        if (!result.Success)
         {
-            Debug.LogError($"Exception: {ex.Message}");
+            Debug.LogError(result.ErrorMessage);
+            return;
+        }
+
+        Debug.Log($"Output: {result.StandardOutput}");
+        if (!string.IsNullOrEmpty(result.StandardError))
+        {
+            Debug.LogError($"Error: {result.StandardError}");
         }
     }
 }

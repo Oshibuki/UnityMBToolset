@@ -212,6 +212,11 @@ public class ImportModuleWindow : EditorWindow
     {
         _availableModules = new Dictionary<string, string>();
         string modulesPath = MBPathHelpers.EngineModulesFolder();
+        string mbPath = Path.GetDirectoryName(modulesPath.TrimEnd('/', '\\'));
+        if (!string.IsNullOrEmpty(mbPath))
+        {
+            modulesPath = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(mbPath, "Modules") ?? modulesPath;
+        }
 
         if (!Directory.Exists(modulesPath))
             return;
@@ -219,13 +224,12 @@ public class ImportModuleWindow : EditorWindow
         foreach (string dir in Directory.GetDirectories(modulesPath))
         {
             string name = Path.GetFileName(dir);
-            string iniPath = Path.Combine(dir, "module.ini");
 
             // Native is handled in Settings window
             if (name.Equals("Native", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            if (File.Exists(iniPath))
+            if (MBFileSystemUtil.FileExistsCaseInsensitive(dir, "module.ini"))
             {
                 _availableModules.Add(name, dir);
             }

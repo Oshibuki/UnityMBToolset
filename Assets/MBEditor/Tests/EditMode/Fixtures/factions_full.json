@@ -1,0 +1,41 @@
+[
+  {
+    "id": "kingdom_linux_test",
+    "name": "Linux Test Kingdom",
+    "flags": {
+      "raw_value": 1,
+      "hex": "0x1",
+      "symbolic": "fac_kingdom_1"
+    },
+    "coherence": 0.5,
+    "relations": [
+      {
+        "faction_id": "player_faction",
+        "faction_name": "Player",
+        "relation_value": 0.25,
+        "relation_description": "Friendly"
+      }
+    ],
+    "color": {
+      "hex": "0x102030",
+      "rgb": [16, 32, 48],
+      "html": "#102030"
+    }
+  },
+  {
+    "id": "culture_linux_test",
+    "name": "Linux Test Culture",
+    "flags": {
+      "raw_value": 2,
+      "hex": "0x2",
+      "symbolic": "fac_culture_1"
+    },
+    "coherence": 1.0,
+    "relations": [],
+    "color": {
+      "hex": "0x332211",
+      "rgb": [51, 34, 17],
+      "html": "#332211"
+    }
+  }
+]

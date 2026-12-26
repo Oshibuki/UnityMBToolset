@@ -76,8 +76,8 @@ public class MBModuleImportContext : IDisposable
             // Scan all BRF/Textures/ subfolders under Resource/
             foreach (var brfDir in Directory.GetDirectories(ResourcePath))
             {
-                string texDir = Path.Combine(brfDir, "Textures");
-                if (Directory.Exists(texDir))
+                string texDir = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(brfDir, "Textures");
+                if (!string.IsNullOrEmpty(texDir))
                 {
                     ScanTextureFolder(texDir);
                 }

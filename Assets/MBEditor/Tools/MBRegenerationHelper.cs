@@ -529,9 +529,9 @@ public static class MBRegenerationHelper
             return (false, "No Generator layer found in LayeredHeightmapGenerator");
         
         // Check TerrainGenerator tool
-        string toolPath = MBPathHelpers.MBTerrainGeneratorToolPath();
-        if (!File.Exists(toolPath))
-            return (false, $"TerrainGenerator tool not found at: {toolPath}");
+        MBToolResolution toolResolution = MBToolResolver.Resolve(MBTool.TerrainGenerator);
+        if (!toolResolution.IsAvailable)
+            return (false, toolResolution.ErrorMessage);
         
         return (true, "Ready for generation");
     }
