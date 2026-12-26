@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Threading;
 
 /// <summary>
 /// Result of running an external process through MBProcessRunner.
@@ -11,6 +12,7 @@ public sealed class MBProcessResult
 {
     public bool Started { get; set; }
     public bool TimedOut { get; set; }
+    public bool Cancelled { get; set; }
     public int ExitCode { get; set; } = -1;
     public int ProcessId { get; set; }
     public string FileName { get; set; } = "";
@@ -19,7 +21,7 @@ public sealed class MBProcessResult
     public string StandardError { get; set; } = "";
     public string ErrorMessage { get; set; } = "";
 
-    public bool Success => Started && !TimedOut && ExitCode == 0;
+    public bool Success => Started && !TimedOut && !Cancelled && ExitCode == 0;
 
     public string CommandLineForDisplay
     {
@@ -59,7 +61,8 @@ public static class MBProcessRunner
     public const int DefaultTimeoutMs = 300000;
 
     public static MBProcessResult Run(MBTool tool, IEnumerable<string> arguments, string workingDirectory = null,
-        int timeoutMs = DefaultTimeoutMs, MBPlatform? platformOverride = null, string toolsRootOverride = null)
+        int timeoutMs = DefaultTimeoutMs, MBPlatform? platformOverride = null, string toolsRootOverride = null,
+        CancellationToken cancellationToken = default)
     {
         var argumentList = new List<string>();
         if (arguments != null)
@@ -77,11 +80,11 @@ public static class MBProcessRunner
             };
         }
 
-        return RunPath(resolution.Path, argumentList, workingDirectory, timeoutMs);
+        return RunPath(resolution.Path, argumentList, workingDirectory, timeoutMs, cancellationToken);
     }
 
     public static MBProcessResult RunPath(string fileName, IEnumerable<string> arguments, string workingDirectory = null,
-        int timeoutMs = DefaultTimeoutMs)
+        int timeoutMs = DefaultTimeoutMs, CancellationToken cancellationToken = default)
     {
         var argumentList = new List<string>();
         if (arguments != null)
@@ -176,32 +179,33 @@ public static class MBProcessRunner
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
 
-                bool exited;
-                if (timeoutMs <= 0)
-                {
-                    process.WaitForExit();
-                    exited = true;
-                }
-                else
-                {
-                    exited = process.WaitForExit(timeoutMs);
-                }
+                bool exited = WaitForCompletion(process, timeoutMs, cancellationToken,
+                    out bool timedOut, out bool cancelled);
 
                 if (!exited)
                 {
-                    result.TimedOut = true;
+                    result.TimedOut = timedOut;
+                    result.Cancelled = cancelled;
                     bool killed = false;
                     try
                     {
                         if (!process.HasExited)
                         {
                             process.Kill();
+                            // Wait bounds the reaping so the child does not linger as a zombie.
                             killed = process.WaitForExit(5000);
+                            if (!killed && process.HasExited)
+                                killed = true;
+                        }
+                        else
+                        {
+                            killed = true;
                         }
                     }
                     catch (Exception ex)
                     {
-                        result.ErrorMessage = $"Process timed out after {timeoutMs} ms and could not be killed: {ex.Message}";
+                        result.ErrorMessage =
+                            $"Process {(cancelled ? "cancelled" : $"timed out after {timeoutMs} ms")} and could not be killed: {ex.Message}";
                     }
 
                     lock (outputGate)
@@ -212,10 +216,20 @@ public static class MBProcessRunner
 
                     if (string.IsNullOrEmpty(result.ErrorMessage))
                     {
+                        string reason = cancelled
+                            ? "was cancelled"
+                            : $"timed out after {timeoutMs} ms";
                         result.ErrorMessage = killed
-                            ? $"Process timed out after {timeoutMs} ms and was terminated: {fileName}"
-                            : $"Process timed out after {timeoutMs} ms: {fileName}";
+                            ? $"Process {reason} and was terminated: {result.CommandLineForDisplay}"
+                            : $"Process {reason}: {result.CommandLineForDisplay}";
                     }
+                    else
+                    {
+                        result.ErrorMessage += $"\nCommand: {result.CommandLineForDisplay}";
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(result.StandardError))
+                        result.ErrorMessage += "\nSTDERR: " + Truncate(result.StandardError.Trim(), 2000);
 
                     return result;
                 }
@@ -246,6 +260,55 @@ public static class MBProcessRunner
             result.ErrorMessage = FormatFailure(result);
 
         return result;
+    }
+
+    private static bool WaitForCompletion(Process process, int timeoutMs, CancellationToken cancellationToken,
+        out bool timedOut, out bool cancelled)
+    {
+        timedOut = false;
+        cancelled = false;
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            cancelled = true;
+            return false;
+        }
+
+        var stopwatch = Stopwatch.StartNew();
+        bool hasTimeout = timeoutMs > 0;
+
+        while (true)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                cancelled = true;
+                return false;
+            }
+
+            if (hasTimeout)
+            {
+                int remaining = timeoutMs - (int)stopwatch.ElapsedMilliseconds;
+                if (remaining <= 0)
+                {
+                    timedOut = true;
+                    return false;
+                }
+
+                int slice = cancellationToken.CanBeCanceled ? Math.Min(remaining, 100) : remaining;
+                if (process.WaitForExit(slice))
+                    return true;
+            }
+            else if (cancellationToken.CanBeCanceled)
+            {
+                if (process.WaitForExit(100))
+                    return true;
+            }
+            else
+            {
+                process.WaitForExit();
+                return true;
+            }
+        }
     }
 
     private static string FormatFailure(MBProcessResult result)

@@ -113,6 +113,15 @@ public class TintTab : SceneDataManagerTabBase
             return;
         }
 
+        if (!MBGpuSupport.SupportsComputeShaders)
+        {
+            EditorGUILayout.HelpBox(
+                "GPU compositing is unavailable in this editor session (" +
+                MBGpuSupport.GetUnavailableReason() +
+                "). Tint preview updates are disabled; layer editing and PPM bake still work.",
+                MessageType.Warning);
+        }
+
         EditorGUILayout.Space(8);
 
         // Layer list
@@ -1558,6 +1567,14 @@ public class TintTab : SceneDataManagerTabBase
                     Debug.Log($"[TintTab] Found compute shader via search at: {foundPath}");
                 }
             }
+        }
+
+        if (_compositeShader != null && !MBGpuSupport.SupportsComputeShaders)
+        {
+            Debug.LogWarning("[TintTab] GPU compositing disabled: " + MBGpuSupport.GetUnavailableReason() +
+                             " Run the editor on a desktop with a GPU-enabled graphics API. Layer editing and PPM bake still work.");
+            _compositeShader = null;
+            return;
         }
 
         if (_compositeShader != null)

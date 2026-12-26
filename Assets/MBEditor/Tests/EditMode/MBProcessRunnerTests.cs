@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using NUnit.Framework;
+using UnityEngine;
 
 public class MBProcessRunnerTests
 {
@@ -129,6 +131,85 @@ public class MBProcessRunnerTests
         MBProcessResult result = MBProcessRunner.RunPath(file, new string[0]);
         Assert.IsFalse(result.Started);
         StringAssert.Contains("not executable", result.ErrorMessage);
+    }
+
+    [Test]
+    public void RunPath_Cancellation_KillsProcessAndLeavesNoZombie()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.CancelAfter(250);
+
+        MBProcessResult result = MBProcessRunner.RunPath(
+            "/bin/sleep", new[] { "30" }, null, 30000, cts.Token);
+
+        Assert.IsTrue(result.Cancelled, "Expected Cancelled to be true");
+        Assert.IsFalse(result.Success);
+        Assert.IsFalse(result.TimedOut, "Cancellation should not be reported as timeout");
+        Assert.Greater(result.ProcessId, 0);
+        StringAssert.Contains("cancelled", result.ErrorMessage);
+        StringAssert.Contains("/bin/sleep", result.ErrorMessage);
+
+        Thread.Sleep(150);
+        MBProcessResult check = MBProcessRunner.RunPath(
+            "/bin/kill", new[] { "-0", result.ProcessId.ToString() });
+        Assert.IsFalse(check.Success, "Cancelled process should no longer exist after kill/wait.");
+    }
+
+    [Test]
+    public void RunPath_LongChineseSpacePath_ExecutesScriptWithArguments()
+    {
+        using var temp = new MBTestTempDir();
+        string segment = "长路径 中文 with space " + new string('x', 40);
+        string deepDir = temp.Root;
+        for (int i = 0; i < 4; i++)
+            deepDir = Path.Combine(deepDir, segment + "_" + i);
+        Directory.CreateDirectory(deepDir);
+
+        string script = Path.Combine(deepDir, "tool with spaces.sh");
+        File.WriteAllText(script, "#!/bin/sh\nprintf '%s|%s\\n' \"$1\" \"$(pwd)\"\n");
+        MBProcessResult chmod = MBProcessRunner.RunPath("/bin/chmod", new[] { "+x", script });
+        Assert.IsTrue(chmod.Success, chmod.ErrorMessage);
+
+        MBProcessResult result = MBProcessRunner.RunPath(script, new[] { "参数 value" }, deepDir);
+        Assert.IsTrue(result.Success, result.ErrorMessage);
+        StringAssert.Contains("参数 value|" + Path.GetFullPath(deepDir), result.StandardOutput.Trim());
+    }
+
+    [Test]
+    public void Run_FailureDiagnostics_IncludeToolCommandExitCodeAndStderrSummary()
+    {
+        using var temp = new MBTestTempDir();
+        string toolsRoot = Path.Combine(temp.Root, "ExternalTools 中文");
+        string linuxDir = Path.Combine(toolsRoot, "linux");
+        Directory.CreateDirectory(linuxDir);
+        string tool = Path.Combine(linuxDir, "brf_sync");
+        File.WriteAllText(tool, "#!/bin/sh\nprintf 'synthetic failure detail\\n' >&2\nexit 7\n");
+        MBProcessResult chmod = MBProcessRunner.RunPath("/bin/chmod", new[] { "+x", tool });
+        Assert.IsTrue(chmod.Success, chmod.ErrorMessage);
+
+        MBProcessResult result = MBProcessRunner.Run(
+            MBTool.BrfSync, new[] { "info", "input with space.brf" }, null, 5000, MBPlatform.Linux, toolsRoot);
+
+        Assert.IsFalse(result.Success);
+        Assert.AreEqual(7, result.ExitCode);
+        StringAssert.Contains("exited with code 7", result.ErrorMessage);
+        StringAssert.Contains("brf_sync", result.ErrorMessage);
+        StringAssert.Contains("info", result.ErrorMessage);
+        StringAssert.Contains("input with space.brf", result.ErrorMessage);
+        StringAssert.Contains("STDERR:", result.ErrorMessage);
+        StringAssert.Contains("synthetic failure detail", result.ErrorMessage);
+    }
+
+    [Test]
+    public void Run_InvalidWorkingDirectory_ReturnsReadableError()
+    {
+        using var temp = new MBTestTempDir();
+        MBProcessResult result = MBProcessRunner.RunPath(
+            "/bin/echo", new[] { "hello" }, Path.Combine(temp.Root, "missing-dir"));
+
+        Assert.IsFalse(result.Started);
+        Assert.IsFalse(result.Success);
+        StringAssert.Contains("Working directory not found", result.ErrorMessage);
     }
 #endif
 }

@@ -3,8 +3,8 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-FALLBACK_UNITY_VERSION="6000.4.0f1"
-FALLBACK_UNITY_REVISION="8cf496087c8f"
+FALLBACK_UNITY_VERSION="6000.6.12f1"
+FALLBACK_UNITY_REVISION="ab2f669eaf9f"
 
 if [ ! -f "$PROJECT_ROOT/ProjectSettings/ProjectVersion.txt" ]; then
   echo "[verify] ERROR: ProjectSettings/ProjectVersion.txt not found under $PROJECT_ROOT" >&2
@@ -63,7 +63,32 @@ mkdir -p "$PROJECT_ROOT/Logs" "$PROJECT_ROOT/TestResults"
 echo "[verify] Unity:   $UNITY"
 echo "[verify] Project: $PROJECT_ROOT"
 echo "[verify] Project Version: ${PROJECT_UNITY_VERSION:-unknown}"
-echo "[verify] Step 1/3: Linux tool smoke (Logs/linux-smoke.log)"
+echo "[verify] Step 1/4: Linux tool setup check + release checks (Logs/linux-release.log)"
+
+release_check_status=0
+{
+  echo "===== scripts/linux/setup-tools.sh --check ====="
+  bash "$PROJECT_ROOT/scripts/linux/setup-tools.sh" --check
+  setup_status=$?
+  echo "setup-tools exit=$setup_status"
+  echo "===== scripts/linux/check_release.py ====="
+  python3 "$PROJECT_ROOT/scripts/linux/check_release.py"
+  release_status=$?
+  echo "check_release exit=$release_status"
+  if [ "$setup_status" -ne 0 ] || [ "$release_status" -ne 0 ]; then
+    release_check_status=1
+  fi
+} >"$PROJECT_ROOT/Logs/linux-release.log" 2>&1
+
+if [ "$release_check_status" -ne 0 ]; then
+  cat "$PROJECT_ROOT/Logs/linux-release.log" >&2
+  echo "[verify] ERROR: Linux setup/release checks failed. See Logs/linux-release.log" >&2
+  exit 9
+fi
+
+echo "[verify] Release checks OK"
+
+echo "[verify] Step 2/4: Linux tool smoke (Logs/linux-smoke.log)"
 
 if ! bash "$PROJECT_ROOT/scripts/linux/smoke_tools.sh" >"$PROJECT_ROOT/Logs/linux-smoke.log" 2>&1; then
   cat "$PROJECT_ROOT/Logs/linux-smoke.log" >&2
@@ -73,7 +98,7 @@ fi
 
 echo "[verify] Smoke OK"
 
-echo "[verify] Step 2/3: batchmode compile (Logs/linux-compile.log)"
+echo "[verify] Step 3/4: batchmode compile (Logs/linux-compile.log)"
 
 "$UNITY" -batchmode -nographics -quit \
   -projectPath "$PROJECT_ROOT" \
@@ -92,7 +117,7 @@ fi
 
 echo "[verify] Compile OK"
 
-echo "[verify] Step 3/3: EditMode tests (Logs/linux-tests.log, TestResults/editmode.xml)"
+echo "[verify] Step 4/4: EditMode tests (Logs/linux-tests.log, TestResults/editmode.xml)"
 
 "$UNITY" -batchmode -nographics \
   -projectPath "$PROJECT_ROOT" \
@@ -117,7 +142,8 @@ if [ "$test_status" -ne 0 ]; then
   exit 7
 fi
 
-echo "[verify] PASS: smoke OK, compile 0 errors, EditMode tests failed=\"0\""
-echo "[verify] Logs: Logs/linux-smoke.log Logs/linux-compile.log Logs/linux-tests.log"
+echo "[verify] PASS: release checks OK, smoke OK, compile 0 errors, EditMode tests failed=\"0\""
+echo "[verify] Logs: Logs/linux-release.log Logs/linux-smoke.log Logs/linux-compile.log Logs/linux-tests.log"
 echo "[verify] Results: TestResults/editmode.xml"
+echo "[verify] GPU/shader checks (separate, non-nographics): bash scripts/linux/verify_gpu.sh"
 exit 0

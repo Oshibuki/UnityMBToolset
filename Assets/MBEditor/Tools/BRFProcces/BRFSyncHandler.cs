@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -8,7 +9,7 @@ namespace MountAndBlade.ModdingToolkit
 {
     /// <summary>
     /// Handles communication with the BRF Synchronizer tool.
-    /// Replaces the old BRFProcessHandler with the new JSON-based workflow.
+    /// JSON-based BRF workflow (replaces the removed legacy openBrf process handler).
     /// </summary>
     public static class BRFSyncHandler
     {
@@ -78,7 +79,7 @@ namespace MountAndBlade.ModdingToolkit
         /// <param name="progressCallback">Optional callback for progress updates</param>
         /// <returns>Number of successfully processed files</returns>
         public static int ExportAllBRFs(string sourceDirectory, string outputDirectory, 
-            Action<string, float> progressCallback = null)
+            Action<string, float> progressCallback = null, CancellationToken cancellationToken = default)
         {
             if (!Directory.Exists(sourceDirectory))
             {
@@ -92,13 +93,19 @@ namespace MountAndBlade.ModdingToolkit
 
             for (int i = 0; i < brfFiles.Length; i++)
             {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    Debug.LogWarning($"BRF batch export cancelled after {i}/{total} files.");
+                    break;
+                }
+
                 string brfFile = brfFiles[i];
                 string brfName = Path.GetFileNameWithoutExtension(brfFile);
                 string outputPath = Path.Combine(outputDirectory, brfName);
 
                 progressCallback?.Invoke($"Exporting {brfName}...", (float)i / total);
 
-                var result = ExportBRF(brfFile, outputPath);
+                var result = ExecuteSync(SyncOperation.Export, brfFile, outputPath, cancellationToken);
                 if (result.Success)
                 {
                     successCount++;
@@ -114,7 +121,8 @@ namespace MountAndBlade.ModdingToolkit
             return successCount;
         }
 
-        private static SyncResult ExecuteSync(SyncOperation operation, string inputPath, string outputPath)
+        private static SyncResult ExecuteSync(SyncOperation operation, string inputPath, string outputPath,
+            CancellationToken cancellationToken = default)
         {
             var result = new SyncResult { Success = false };
 
@@ -170,7 +178,7 @@ namespace MountAndBlade.ModdingToolkit
             var arguments = new[] { command, inputPath, outputPath };
 
             MBProcessResult processResult = MBProcessRunner.RunPath(
-                toolResolution.Path, arguments, null, MBProcessRunner.DefaultTimeoutMs);
+                toolResolution.Path, arguments, null, MBProcessRunner.DefaultTimeoutMs, cancellationToken);
 
             if (processResult.Success)
             {

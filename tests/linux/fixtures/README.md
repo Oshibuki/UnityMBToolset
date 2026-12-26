@@ -71,3 +71,16 @@
 - 说明：原 `TerrainGenerator.exe` 不生成 `mesh.txt`（基线文件集中无该文件），Linux 原生实现
   按原行为不输出该文件。基线版本在合成案例上的数值容差见
   `scripts/linux/compare_terraingen.py` 与 `docs/linux/iteration-4-verification.md`。
+
+### Iteration 5 新增 fixture（UMB-L15）
+
+- `module_e2e/module.ini`：合成自定义模块的 `module.ini`（仅合成字段，无游戏资源）。
+  E2E 测试与 `scripts/linux/prepare-synthetic-module.sh` 在临时目录中把它与已有合成样本
+  组装成最小 Warband 模块布局：
+  - `Module_system/` 复用 `tests/linux/fixtures/Module_system/`（44 个最小 `.py`）；
+  - `Resource/synthetic.brf` 复用 `brf/baseline/imported/synthetic.brf`（合成 BRF）；
+  - `Textures/tex_diffuse.dds`、`tex_normal.dds` 复用 `dds/inputs/convert_bc1.dds`、
+    `dds/inputs/normal_bc3.dds`（合成 DDS，无第三方纹理）；
+  - 场景/地形阶段复用 `scn_synthetic.sco`、`terraingen/flora_db.json` 与
+    `terraingen/baseline_r3/` 的合成数据。
+  该布局全部由仓库内合成样本在运行时/脚本中复制组装，不提交任何游戏资源。

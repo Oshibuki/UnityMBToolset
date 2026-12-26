@@ -76,6 +76,7 @@ namespace MountAndBlade.ModdingToolkit
         private MBScritableObjectDataCreator _dataCreator = new();
         private MBModuleImportContext _moduleContext;
         private MBModuleImportContext _nativeContext;
+        private bool _showDialogs = true;
 
         // UI State
         private bool _showAdvancedOptions;
@@ -261,6 +262,135 @@ namespace MountAndBlade.ModdingToolkit
                     Dependencies = new[] { ImportStep.CreatePrefabs, ImportStep.CreateScriptableObjects, ImportStep.CreateTerrainPalette }
                 }
             };
+        }
+
+        /// <summary>
+        /// Dialog-free programmatic import used by automated pipelines and tests.
+        /// Runs the same wizard steps in dependency order (asset pipeline, JSON conversion,
+        /// ScriptableObject creation, model pipeline) and reports the status of every step.
+        /// GUI-only steps (folder pickers, manual path selection) are not required when
+        /// ModuleSystemPath is already set on the module asset.
+        /// </summary>
+        public MBImportAutomationResult RunAutomatedImport(MBModule module, bool includeModelPipeline = true,
+            bool includePrefabs = true)
+        {
+            var result = new MBImportAutomationResult();
+            if (module == null)
+            {
+                result.Error = "Module is null.";
+                return result;
+            }
+
+            _module = module;
+            bool previousShowDialogs = _showDialogs;
+            _showDialogs = false;
+            try
+            {
+                ScanForModuleFiles();
+                RefreshAllStepStatuses();
+
+                var sequence = new List<ImportStep>
+                {
+                    ImportStep.ImportResources,
+                    ImportStep.ImportTextures,
+                    ImportStep.CreateMaterials,
+                    ImportStep.PopulateBrfData,
+                    ImportStep.ConvertToJson,
+                    ImportStep.CreateScriptableObjects,
+                    ImportStep.CreateModelData,
+                    ImportStep.AssignMaterials,
+                    ImportStep.CreateTerrainPalette
+                };
+
+                if (includeModelPipeline)
+                {
+                    sequence.Add(ImportStep.CreateModels);
+                    if (includePrefabs)
+                        sequence.Add(ImportStep.CreatePrefabs);
+                }
+
+                foreach (ImportStep step in sequence)
+                {
+                    StepInfo info = _steps[step];
+                    RefreshAllStepStatuses();
+
+                    if (GetStepStatus(step) == StepStatus.Complete)
+                    {
+                        result.Steps.Add(new MBImportStepReport
+                        {
+                            Step = step,
+                            Name = info.Name,
+                            Success = true,
+                            Message = "Already complete"
+                        });
+                        continue;
+                    }
+
+                    if (info.Execute == null)
+                    {
+                        result.Steps.Add(new MBImportStepReport
+                        {
+                            Step = step,
+                            Name = info.Name,
+                            Success = false,
+                            Message = "Manual step requires configuration"
+                        });
+                        result.Error = $"Step '{info.Name}' requires manual configuration.";
+                        result.Success = false;
+                        return result;
+                    }
+
+                    try
+                    {
+                        info.Execute(module);
+                    }
+                    catch (Exception ex)
+                    {
+                        result.Steps.Add(new MBImportStepReport
+                        {
+                            Step = step,
+                            Name = info.Name,
+                            Success = false,
+                            Message = ex.Message
+                        });
+                        result.Error = $"Step '{info.Name}' threw: {ex.Message}";
+                        result.Success = false;
+                        return result;
+                    }
+
+                    RefreshAllStepStatuses();
+                    bool complete = GetStepStatus(step) == StepStatus.Complete;
+                    result.Steps.Add(new MBImportStepReport
+                    {
+                        Step = step,
+                        Name = info.Name,
+                        Success = complete,
+                        Message = complete ? "OK" : _statusMessage
+                    });
+
+                    if (!complete)
+                    {
+                        result.Error = $"Step '{info.Name}' did not complete: {_statusMessage}";
+                        result.Success = false;
+                        return result;
+                    }
+                }
+
+                RefreshAllStepStatuses();
+                List<string> incomplete = _steps
+                    .Where(kv => kv.Key != ImportStep.Complete && GetStepStatus(kv.Key) != StepStatus.Complete)
+                    .Select(kv => kv.Value.Name)
+                    .ToList();
+
+                result.Success = incomplete.Count == 0;
+                if (!result.Success)
+                    result.Error = "Wizard steps incomplete: " + string.Join(", ", incomplete);
+                return result;
+            }
+            finally
+            {
+                _showDialogs = previousShowDialogs;
+            }
         }
 
         #endregion
@@ -760,6 +890,7 @@ namespace MountAndBlade.ModdingToolkit
                     {
                         string texName = Path.GetFileName(ddsFile);
                         availableTextures[texName] = ddsFile;
+                        availableTextures[Path.GetFileNameWithoutExtension(ddsFile)] = ddsFile;
                     }
                 }
             }
@@ -771,6 +902,7 @@ namespace MountAndBlade.ModdingToolkit
                     {
                         string texName = Path.GetFileName(ddsFile);
                         availableTextures[texName] = ddsFile;
+                        availableTextures[Path.GetFileNameWithoutExtension(ddsFile)] = ddsFile;
                     }
                 }
             }
@@ -840,7 +972,6 @@ namespace MountAndBlade.ModdingToolkit
             {
                 if (availableTextures.TryGetValue(texName.name, out string sourcePath))
                 {
-                    Debug.LogError(sourcePath);
                     string destPath = Path.Combine(texturesFolder, Path.GetFileName(sourcePath));
 
                     if (File.Exists(destPath))
@@ -1458,7 +1589,7 @@ namespace MountAndBlade.ModdingToolkit
 
             _dataCreator.InitializeImporters(module);
             _dataCreator.ScanForJsonFiles();
-            _dataCreator.ImportAllFiles();
+            _dataCreator.ImportAllFiles(_showDialogs);
         }
 
         #endregion
@@ -1666,5 +1797,22 @@ namespace MountAndBlade.ModdingToolkit
         }
 
         #endregion
+    }
+
+    /// <summary>Result of a single wizard step executed through RunAutomatedImport.</summary>
+    public sealed class MBImportStepReport
+    {
+        public MBModuleImportWizard.ImportStep Step { get; set; }
+        public string Name { get; set; }
+        public bool Success { get; set; }
+        public string Message { get; set; }
+    }
+
+    /// <summary>Result of RunAutomatedImport (dialog-free, headless-friendly import pipeline).</summary>
+    public sealed class MBImportAutomationResult
+    {
+        public bool Success { get; set; }
+        public string Error { get; set; }
+        public List<MBImportStepReport> Steps { get; set; } = new List<MBImportStepReport>();
     }
 }

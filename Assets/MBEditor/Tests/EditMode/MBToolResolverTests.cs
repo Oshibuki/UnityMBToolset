@@ -11,8 +11,6 @@ public class MBToolResolverTests
     {
         Assert.AreEqual(FakeRoot + "/texconv.exe",
             MBToolResolver.ResolvePath(MBTool.TexConv, MBPlatform.Windows, FakeRoot));
-        Assert.AreEqual(FakeRoot + "/mb_data_to_json.exe",
-            MBToolResolver.ResolvePath(MBTool.MBDataJsonConverter, MBPlatform.Windows, FakeRoot));
         Assert.AreEqual(FakeRoot + "/Converters/ms_converter.exe",
             MBToolResolver.ResolvePath(MBTool.MsConverter, MBPlatform.Windows, FakeRoot));
         Assert.AreEqual(FakeRoot + "/MabScoTools/mab_sco_unpack.exe",

@@ -210,7 +210,7 @@ namespace MountAndBlade.ModdingToolkit
 
                 if (processResult.TimedOut)
                 {
-                    Debug.LogError($"Converter {converterName} timed out after 60s - killed.");
+                    Debug.LogError($"Converter {converterName} timed out after 60s - killed: {processResult.ErrorMessage}");
                     return 0;
                 }
 

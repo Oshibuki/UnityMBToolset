@@ -16,6 +16,9 @@ public static class DDSProccesHelpers
         }
 
         string outputPath = Path.GetDirectoryName(path) ?? "";
+        // texconv overwrites the file in place; make sure read-only inputs are writable (Linux-safe best effort).
+        MBFileSystemUtil.ClearReadOnlyAttribute(path);
+        MBFileSystemUtil.ClearReadOnlyAttribute(Path.Combine(outputPath, Path.GetFileName(path)));
         var arguments = new[]
         {
             "-m", expectedCount.ToString(CultureInfo.InvariantCulture),
@@ -57,6 +60,8 @@ public static class DDSProccesHelpers
             $"Fixing dimensions for {Path.GetFileName(path)}: {width}x{height} -> {fixedWidth}x{fixedHeight}");
 
         string outputPath = Path.GetDirectoryName(path) ?? "";
+        MBFileSystemUtil.ClearReadOnlyAttribute(path);
+        MBFileSystemUtil.ClearReadOnlyAttribute(Path.Combine(outputPath, Path.GetFileName(path)));
 
         var arguments = new[]
         {

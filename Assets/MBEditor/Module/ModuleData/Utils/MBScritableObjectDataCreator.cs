@@ -161,16 +161,16 @@ namespace MountAndBlade.Data.Editor
 
         // IMPORT OPERATIONS
 
-        public void ImportAllFiles()
+        public void ImportAllFiles(bool showDialogs = true)
         {
             foreach (var file in _detectedFiles)
             {
                 file.shouldImport = true;
             }
 
-            ImportSelectedFiles();
+            ImportSelectedFiles(showDialogs);
         }
-        private void ImportSelectedFiles()
+        private void ImportSelectedFiles(bool showDialogs = true)
         {
             if (_targetModuleData == null)
             {
@@ -234,19 +234,33 @@ namespace MountAndBlade.Data.Editor
 
             EditorUtility.ClearProgressBar();
 
+            string summary = failCount > 0
+                ? $"Imported {successCount} files successfully. {failCount} files failed.\n" +
+                  $"Module '{_targetModuleData.ID}' entries: {_lastImportStats.GetSummary()}"
+                : $"Successfully imported {successCount} files! Module '{_targetModuleData.ID}' entries: " +
+                  _lastImportStats.GetSummary();
+
             if (failCount > 0)
-            {
-                EditorUtility.DisplayDialog("Import Completed with Errors",
-                    $"Imported {successCount} files successfully.\n{failCount} files failed.\n\n" +
-                    $"Module '{_targetModuleData.ID}' now contains {_targetModuleData.ID} entries.\n\n" +
-                    "Check the import log for details.", "OK");
-            }
+                Debug.LogWarning($"[MBScritableObjectDataCreator] {summary}");
             else
+                Debug.Log($"[MBScritableObjectDataCreator] {summary}");
+
+            if (showDialogs)
             {
-                EditorUtility.DisplayDialog("Import Complete",
-                    $"Successfully imported {successCount} files!\n\n" +
-                    $"Module '{_targetModuleData.ID}' now contains {_targetModuleData.ID} entries.\n\n" +
-                    _lastImportStats.GetSummary(), "OK");
+                if (failCount > 0)
+                {
+                    EditorUtility.DisplayDialog("Import Completed with Errors",
+                        $"Imported {successCount} files successfully.\n{failCount} files failed.\n\n" +
+                        $"Module '{_targetModuleData.ID}' now contains {_targetModuleData.ID} entries.\n\n" +
+                        "Check the import log for details.", "OK");
+                }
+                else
+                {
+                    EditorUtility.DisplayDialog("Import Complete",
+                        $"Successfully imported {successCount} files!\n\n" +
+                        $"Module '{_targetModuleData.ID}' now contains {_targetModuleData.ID} entries.\n\n" +
+                        _lastImportStats.GetSummary(), "OK");
+                }
             }
         }
 

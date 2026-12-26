@@ -289,16 +289,28 @@ public static class MBSCOHelpers
     public static SCORepackResult Unpack(string unpackExePath, string inputScoFile, string outputFolder = null)
     {
         if (string.IsNullOrEmpty(unpackExePath))
+        {
+            Debug.LogError("[MBSCOHelpers] Unpack failed: executable path is not set.");
             return SCORepackResult.Failure("Unpack executable path is not set");
+        }
         
         if (!File.Exists(unpackExePath))
+        {
+            Debug.LogError($"[MBSCOHelpers] Unpack failed: executable not found: {unpackExePath}");
             return SCORepackResult.Failure($"Unpack executable not found: {unpackExePath}");
+        }
         
         if (string.IsNullOrEmpty(inputScoFile))
+        {
+            Debug.LogError("[MBSCOHelpers] Unpack failed: input SCO file is not set.");
             return SCORepackResult.Failure("Input SCO file is not set");
+        }
         
         if (!File.Exists(inputScoFile))
+        {
+            Debug.LogError($"[MBSCOHelpers] Unpack failed: input SCO file not found: {inputScoFile}");
             return SCORepackResult.Failure($"Input SCO file not found: {inputScoFile}");
+        }
         
         try
         {
@@ -322,6 +334,14 @@ public static class MBSCOHelpers
                 string message = result.Started && !result.TimedOut
                     ? $"Unpack failed with exit code {exitCode}"
                     : result.ErrorMessage;
+
+                string errorDetails = $"Unpack failed: {message}";
+                if (!string.IsNullOrEmpty(result.ErrorMessage) && !errorDetails.Contains(result.ErrorMessage))
+                    errorDetails += $"\n{result.ErrorMessage}";
+                if (!string.IsNullOrEmpty(result.StandardError) && !errorDetails.Contains(result.StandardError))
+                    errorDetails += $"\nStdErr:\n{result.StandardError}";
+                Debug.LogError($"[MBSCOHelpers] {errorDetails}");
+
                 return SCORepackResult.Failure(message, exitCode, result.StandardError);
             }
 
@@ -511,38 +531,7 @@ public static class MBSCOHelpers
     /// <summary>Open a folder in the system file explorer (best effort; never throws).</summary>
     public static void OpenFolder(string path)
     {
-        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
-            return;
-
-        try
-        {
-            string launcher;
-            string argument = path;
-
-#if UNITY_EDITOR_WIN
-            launcher = "explorer.exe";
-            argument = path.Replace("/", "\\");
-#elif UNITY_EDITOR_OSX
-            launcher = "open";
-#elif UNITY_EDITOR_LINUX
-            launcher = "xdg-open";
-#else
-            return;
-#endif
-
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = launcher,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            startInfo.ArgumentList.Add(argument);
-            Process.Start(startInfo);
-        }
-        catch (Exception ex)
-        {
-            Debug.LogWarning($"[MBSCOHelpers] Could not open folder '{path}' in file manager: {ex.Message}");
-        }
+        MBPlatformIntegration.OpenFolder(path);
     }
     
     /// <summary>Open file location in system file explorer</summary>

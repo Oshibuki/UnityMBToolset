@@ -58,12 +58,6 @@ public static class MBPathHelpers
         return MBToolResolver.Resolve(MBTool.TexConv).Path;
     }
     
-    /// <summary>Unused legacy converter path; kept for compatibility.</summary>
-    public static string MBDataJsonConverterPath()
-    {
-        return MBToolResolver.Resolve(MBTool.MBDataJsonConverter).Path;
-    }
-
     /// <summary>Legacy folder containing Windows converters; prefer MSConverterToolPath().</summary>
     public static string MBDataBaseJsonConvertersPath()
     {

@@ -1,0 +1,86 @@
+name: Linux Verify
+
+# UMB-L22: automatic Linux compile + EditMode tests + tool smoke, plus a non-Unity
+# static/smoke job that runs on standard ubuntu runners.
+# Branch protection / green criteria: docs/linux/ci.md (required jobs: linux-static,
+# linux-unity). Windows behavior is covered by the manual release checklist in
+# docs/linux/windows-regression-checklist.md because hosted Windows runners have no Unity license.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      run_gpu:
+        description: "Also run the non-nographics GPU/shader verification on a self-hosted runner with display/xvfb"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: linux-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-static:
+    name: Linux release checks + tool smoke
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python and check native Linux tools
+        run: bash scripts/linux/setup-tools.sh
+
+      - name: Release asset / docs / CI checks (UMB-L20/L21/L22)
+        run: python3 scripts/linux/check_release.py
+
+      - name: External tool smoke (synthetic fixtures, no Wine)
+        run: bash scripts/linux/smoke_tools.sh
+
+  linux-unity:
+    name: Linux Unity compile + EditMode tests (self-hosted 6000.6.12f1)
+    # Requires a self-hosted Linux runner with Unity 6000.6.12f1 installed and licensed,
+    # labelled e.g. [self-hosted, linux, unity-6000.6.12f1]. See docs/linux/ci.md.
+    runs-on: [self-hosted, linux, unity-6000.6.12f1]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Linux tools and Unity installation
+        run: bash scripts/linux/setup-tools.sh --check
+
+      - name: Run verify.sh (release checks + smoke + compile + EditMode tests)
+        run: bash scripts/linux/verify.sh
+
+      - name: Upload logs and EditMode test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-verify-logs
+          path: |
+            Logs/
+            TestResults/
+          if-no-files-found: warn
+
+  linux-gpu:
+    name: Linux GPU / shader verification (optional, non-nographics)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_gpu == true
+    runs-on: [self-hosted, linux, unity-6000.6.12f1, xvfb]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run GPU / shader verification (Xvfb + software or hardware OpenGL)
+        run: bash scripts/linux/verify_gpu.sh
+
+      - name: Upload GPU verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-gpu-verification
+          path: |
+            Logs/gpu-verification.json
+            Logs/linux-gpu.log
+          if-no-files-found: warn

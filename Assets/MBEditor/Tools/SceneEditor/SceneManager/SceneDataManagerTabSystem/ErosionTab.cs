@@ -90,6 +90,16 @@ public class ErosionTab : SceneDataManagerTabBase
 
     private void DrawErosionTab()
     {
+        if (!MBGpuSupport.SupportsComputeShaders)
+        {
+            EditorGUILayout.HelpBox(
+                "GPU compute shaders are unavailable in this editor session (" +
+                MBGpuSupport.GetUnavailableReason() +
+                "). Erosion is disabled and terrain will be left unchanged. " +
+                "Run the editor on a desktop with a GPU-enabled graphics API.",
+                MessageType.Warning);
+        }
+
         // Quick Actions
         DrawQuickActions();
 

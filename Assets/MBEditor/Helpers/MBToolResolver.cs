@@ -13,7 +13,6 @@ public enum MBPlatform
 public enum MBTool
 {
     TexConv,
-    MBDataJsonConverter,
     MsConverter,
     MBScoUnpack,
     MBScoRepack,
@@ -69,7 +68,6 @@ public static class MBToolResolver
     public static readonly MBTool[] AllTools =
     {
         MBTool.TexConv,
-        MBTool.MBDataJsonConverter,
         MBTool.MsConverter,
         MBTool.MBScoUnpack,
         MBTool.MBScoRepack,
@@ -128,7 +126,6 @@ public static class MBToolResolver
         switch (tool)
         {
             case MBTool.TexConv: return "texconv";
-            case MBTool.MBDataJsonConverter: return "mb_data_to_json";
             case MBTool.MsConverter: return "ms_converter";
             case MBTool.MBScoUnpack: return "mab_sco_unpack";
             case MBTool.MBScoRepack: return "mab_sco_repack";
@@ -145,7 +142,6 @@ public static class MBToolResolver
             switch (tool)
             {
                 case MBTool.TexConv: return "texconv.exe";
-                case MBTool.MBDataJsonConverter: return "mb_data_to_json.exe";
                 case MBTool.MsConverter: return "Converters/ms_converter.exe";
                 case MBTool.MBScoUnpack: return "MabScoTools/mab_sco_unpack.exe";
                 case MBTool.MBScoRepack: return "MabScoTools/mab_sco_repack.exe";
@@ -164,7 +160,6 @@ public static class MBToolResolver
         switch (tool)
         {
             case MBTool.TexConv: return "texconv";
-            case MBTool.MBDataJsonConverter: return "mb_data_to_json";
             case MBTool.MsConverter: return "ms_converter";
             case MBTool.MBScoUnpack: return "mab_sco_unpack";
             case MBTool.MBScoRepack: return "mab_sco_repack";

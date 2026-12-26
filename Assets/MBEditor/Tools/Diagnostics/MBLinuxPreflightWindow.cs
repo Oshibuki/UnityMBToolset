@@ -52,15 +52,17 @@ public static class MBPreflightDiagnostics
         report.WarbandPathMessage = reason;
 
         report.KnownLimitations.Add(
-            "Iteration 1 covers the pure C# Linux skeleton only. External tools are not ported yet: " +
-            "texconv, brf_sync, ms_converter, mab_sco_unpack, mab_sco_repack, TerrainGenerator " +
-            "(scheduled for Iterations 2-4 under Assets/MBEditor/ExternalTools/linux/).");
+            "Native Linux tools (texconv, brf_sync, ms_converter, mab_sco_unpack/repack, TerrainGenerator) " +
+            "live under Assets/MBEditor/ExternalTools/linux/. Run scripts/linux/setup-tools.sh to check " +
+            "dependencies and executable bits.");
         report.KnownLimitations.Add(
-            "Windows .exe tools are never executed on Linux and there is no cmd.exe or Wine fallback.");
+            "Windows executable tools are never executed on Linux and there is no command-shell or Wine fallback.");
         report.KnownLimitations.Add(
             "ExternalTools root can be overridden with the " + MBToolResolver.ToolsRootEnvironmentVariable + " environment variable.");
         report.KnownLimitations.Add(
-            "GPU / Compute Shader rendering paths are not verified by -nographics and need a desktop GPU session (UMB-L23).");
+            "GPU / Compute Shader rendering paths (Erosion, Tint preview) are not verified by -nographics and need a " +
+            "desktop GPU session. Use MBToolset/Diagnostics/Run GPU / Shader Verification or scripts/linux/verify_gpu.sh " +
+            "(see docs/linux/gpu-shader-verification.md).");
 
         return report;
     }
