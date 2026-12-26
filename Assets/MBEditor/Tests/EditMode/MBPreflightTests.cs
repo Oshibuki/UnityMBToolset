@@ -3,6 +3,18 @@ using NUnit.Framework;
 
 public class MBPreflightTests
 {
+    private static string ReadProjectEditorVersion()
+    {
+        string versionPath = Path.Combine(MBPathHelpers.UnityProjectFolderPath(), "ProjectSettings/ProjectVersion.txt");
+        foreach (string line in File.ReadAllLines(versionPath))
+        {
+            if (line.StartsWith("m_EditorVersion:"))
+                return line.Substring("m_EditorVersion:".Length).Trim();
+        }
+
+        return "";
+    }
+
     [Test]
     public void Collect_ListsAllToolsAndKnownLimitations()
     {
@@ -11,7 +23,9 @@ public class MBPreflightTests
 
         Assert.AreEqual(MBPlatform.Linux, report.Platform);
         Assert.IsFalse(string.IsNullOrEmpty(report.UnityVersion));
-        StringAssert.Contains("6000.4.0f1", report.ProjectUnityVersion);
+        string expectedProjectVersion = ReadProjectEditorVersion();
+        Assert.IsFalse(string.IsNullOrEmpty(expectedProjectVersion), "ProjectVersion.txt has no m_EditorVersion line.");
+        StringAssert.Contains(expectedProjectVersion, report.ProjectUnityVersion);
         Assert.AreEqual(MBToolResolver.AllTools.Length, report.Tools.Count);
 
         foreach (var tool in report.Tools)

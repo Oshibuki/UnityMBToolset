@@ -3,17 +3,31 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-UNITY_VERSION="6000.4.0f1"
-UNITY_REVISION="8cf496087c8f"
+FALLBACK_UNITY_VERSION="6000.4.0f1"
+FALLBACK_UNITY_REVISION="8cf496087c8f"
+
+if [ ! -f "$PROJECT_ROOT/ProjectSettings/ProjectVersion.txt" ]; then
+  echo "[verify] ERROR: ProjectSettings/ProjectVersion.txt not found under $PROJECT_ROOT" >&2
+  exit 1
+fi
+
+PROJECT_UNITY_VERSION="$(awk '/^m_EditorVersion:/ {print $2; exit}' "$PROJECT_ROOT/ProjectSettings/ProjectVersion.txt" 2>/dev/null || true)"
 
 find_unity() {
   local candidates=()
   if [ -n "${UNITY_PATH:-}" ]; then candidates+=("${UNITY_PATH}"); fi
   if [ -n "${UNITY_EDITOR:-}" ]; then candidates+=("${UNITY_EDITOR}"); fi
+  if [ -n "$PROJECT_UNITY_VERSION" ]; then
+    candidates+=(
+      "$HOME/Unity/Hub/Editor/${PROJECT_UNITY_VERSION}/Editor/Unity"
+      "/opt/Unity/Hub/Editor/${PROJECT_UNITY_VERSION}/Editor/Unity"
+      "/opt/unity/editors/${PROJECT_UNITY_VERSION}/Editor/Unity"
+    )
+  fi
   candidates+=(
-    "$HOME/Unity/Hub/Editor/${UNITY_VERSION}/Editor/Unity"
-    "/opt/Unity/Hub/Editor/${UNITY_VERSION}/Editor/Unity"
-    "/opt/unity/editors/${UNITY_VERSION}/Editor/Unity"
+    "$HOME/Unity/Hub/Editor/${FALLBACK_UNITY_VERSION}/Editor/Unity"
+    "/opt/Unity/Hub/Editor/${FALLBACK_UNITY_VERSION}/Editor/Unity"
+    "/opt/unity/editors/${FALLBACK_UNITY_VERSION}/Editor/Unity"
   )
 
   local candidate
@@ -26,21 +40,17 @@ find_unity() {
   return 1
 }
 
-if [ ! -f "$PROJECT_ROOT/ProjectSettings/ProjectVersion.txt" ]; then
-  echo "[verify] ERROR: ProjectSettings/ProjectVersion.txt not found under $PROJECT_ROOT" >&2
-  exit 1
-fi
-
 UNITY="$(find_unity || true)"
 if [ -z "$UNITY" ]; then
   cat >&2 <<EOF
-[verify] ERROR: Unity $UNITY_VERSION Linux Editor (revision $UNITY_REVISION) not found.
+[verify] ERROR: Unity Linux Editor not found (project version: ${PROJECT_UNITY_VERSION:-unknown}, fallback: $FALLBACK_UNITY_VERSION / $FALLBACK_UNITY_REVISION).
 [verify] Checked:
 [verify]   \$UNITY_PATH and \$UNITY_EDITOR (if set)
-[verify]   $HOME/Unity/Hub/Editor/$UNITY_VERSION/Editor/Unity
-[verify]   /opt/Unity/Hub/Editor/$UNITY_VERSION/Editor/Unity
-[verify]   /opt/unity/editors/$UNITY_VERSION/Editor/Unity
-[verify] Install Unity $UNITY_VERSION Linux Editor and activate a license (Unity Hub), then rerun:
+[verify]   $HOME/Unity/Hub/Editor/${PROJECT_UNITY_VERSION:-<project-version>}/Editor/Unity
+[verify]   /opt/Unity/Hub/Editor/${PROJECT_UNITY_VERSION:-<project-version>}/Editor/Unity
+[verify]   /opt/unity/editors/${PROJECT_UNITY_VERSION:-<project-version>}/Editor/Unity
+[verify]   $HOME/Unity/Hub/Editor/$FALLBACK_UNITY_VERSION/Editor/Unity (fallback)
+[verify] Install the matching Unity Linux Editor and activate a license (Unity Hub), then rerun:
 [verify]   bash scripts/linux/verify.sh
 [verify] or: UNITY_PATH=/path/to/Editor/Unity bash scripts/linux/verify.sh
 EOF
@@ -52,6 +62,7 @@ mkdir -p "$PROJECT_ROOT/Logs" "$PROJECT_ROOT/TestResults"
 
 echo "[verify] Unity:   $UNITY"
 echo "[verify] Project: $PROJECT_ROOT"
+echo "[verify] Project Version: ${PROJECT_UNITY_VERSION:-unknown}"
 echo "[verify] Step 1/2: batchmode compile (Logs/linux-compile.log)"
 
 "$UNITY" -batchmode -nographics -quit \
@@ -85,8 +96,9 @@ if [ ! -f "$PROJECT_ROOT/TestResults/editmode.xml" ]; then
   exit 5
 fi
 
-if ! grep -q 'failed="0"' "$PROJECT_ROOT/TestResults/editmode.xml"; then
-  echo "[verify] ERROR: EditMode tests failed. See TestResults/editmode.xml" >&2
+test_run_tag="$(grep -m1 -o '<test-run[^>]*>' "$PROJECT_ROOT/TestResults/editmode.xml" || true)"
+if ! printf '%s' "$test_run_tag" | grep -q 'failed="0"'; then
+  echo "[verify] ERROR: EditMode tests failed: ${test_run_tag:-unable to parse test-run summary}" >&2
   exit 6
 fi
 

@@ -550,12 +550,13 @@ namespace MountAndBlade.Data.Editor
                 // Sanitize asset name
                  assetName = SanitizeFileName(assetName);
 
-                // Normalize path separators and create asset path
+                // Normalize path separators and create a Unity-relative asset path
                 folderPath = NormalizePath(folderPath);
                 string assetPath = $"{folderPath}/{assetName}.asset";
+                string unityPath = MBPathHelpers.ConvertToUnityPath(assetPath);
 
                 // Check if asset already exists
-                TAsset asset = AssetDatabase.LoadAssetAtPath<TAsset>(assetPath);
+                TAsset asset = AssetDatabase.LoadAssetAtPath<TAsset>(unityPath);
                 bool isNew = asset == null;
 
                 if (isNew)
@@ -568,7 +569,6 @@ namespace MountAndBlade.Data.Editor
 
                 if (isNew)
                 {
-                    string unityPath = assetPath.Replace(Application.dataPath, "Assets");
                     AssetDatabase.CreateAsset(asset, unityPath);
                 }
                 else

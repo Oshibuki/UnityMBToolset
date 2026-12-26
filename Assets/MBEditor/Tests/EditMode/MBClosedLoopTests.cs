@@ -67,8 +67,10 @@ public class MBClosedLoopTests
     {
         string moduleId = "LinuxClosedLoop_" + Guid.NewGuid().ToString("N").Substring(0, 8);
         const string tempFolder = "Assets/MBEditor/Tests/EditMode/Temp";
+        const string modulesRoot = "Assets/MBModules";
+        bool modulesRootExistedBefore = Directory.Exists(modulesRoot) || File.Exists(modulesRoot + ".meta");
         string moduleAssetPath = tempFolder + "/" + moduleId + ".asset";
-        string moduleDataRoot = "Assets/MBModules/" + moduleId;
+        string moduleDataRoot = modulesRoot + "/" + moduleId;
         string moduleDataFolder = moduleDataRoot + "/DataBase/Data";
 
         if (!Directory.Exists(tempFolder))
@@ -132,6 +134,17 @@ public class MBClosedLoopTests
                 AssetDatabase.DeleteAsset(moduleDataRoot);
             else if (Directory.Exists(moduleDataRoot))
                 Directory.Delete(moduleDataRoot, true);
+
+            if (!modulesRootExistedBefore)
+            {
+                if (AssetDatabase.IsValidFolder(modulesRoot))
+                    AssetDatabase.DeleteAsset(modulesRoot);
+                else if (Directory.Exists(modulesRoot))
+                    Directory.Delete(modulesRoot, true);
+
+                if (File.Exists(modulesRoot + ".meta"))
+                    File.Delete(modulesRoot + ".meta");
+            }
 
             AssetDatabase.Refresh();
             UnityEngine.Object.DestroyImmediate(module);
