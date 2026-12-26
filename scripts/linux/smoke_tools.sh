@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Iteration 2 CLI smoke: native Linux SCO tools (UMB-L10) and ms_converter (UMB-L11).
+# Iteration 2/3 CLI smoke: native Linux SCO tools (UMB-L10), ms_converter (UMB-L11),
+# texconv DDS processing (UMB-L13) and brf_sync (UMB-L12).
 # Uses only synthetic fixtures under tests/linux/fixtures; no Windows/Wine dependency.
 set -uo pipefail
 
@@ -8,6 +9,8 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 TOOLS_DIR="$PROJECT_ROOT/Assets/MBEditor/ExternalTools/linux"
 FIXTURES="$PROJECT_ROOT/tests/linux/fixtures"
 COMPARE_SCRIPT="$SCRIPT_DIR/compare_ms_json.py"
+COMPARE_DDS_SCRIPT="$SCRIPT_DIR/compare_dds.py"
+COMPARE_BRF_SCRIPT="$SCRIPT_DIR/compare_brf.py"
 
 fail() {
   echo "[smoke] FAIL: $*" >&2
@@ -22,7 +25,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   fail "python3 not found on PATH"
 fi
 
-for tool in mab_sco_unpack mab_sco_repack ms_converter; do
+for tool in mab_sco_unpack mab_sco_repack ms_converter texconv brf_sync; do
   [ -f "$TOOLS_DIR/$tool" ] || fail "missing tool: $TOOLS_DIR/$tool"
   [ -x "$TOOLS_DIR/$tool" ] || fail "tool is not executable (chmod +x required): $TOOLS_DIR/$tool"
 done
@@ -107,7 +110,7 @@ PY
 cp -r "$FIXTURES/Module_system" "$TMP_ROOT/Module_system"
 step "ms_converter: --all on synthetic Module_system"
 "$TOOLS_DIR/ms_converter" --all --source "$TMP_ROOT/Module_system" \
-  --output "$TMP_ROOT/json" --json --quiet > "$TMP_ROOT/convert_result.json" 2>"$TMP_ROOT/convert.err" \
+  --output "$TMP_ROOT/json" --json --quiet > "$TMP_ROOT/convert_result.json" 2> "$TMP_ROOT/convert.err" \
   || fail "ms_converter --all failed (exit nonzero)
 $(cat "$TMP_ROOT/convert.err")
 $(head -60 "$TMP_ROOT/convert_result.json")"
@@ -135,12 +138,82 @@ step "ms_converter: single converter + --filename"
 cp "$FIXTURES/Module_system/module_skills.py" "$TMP_ROOT/Module_system/custom_skills.py"
 "$TOOLS_DIR/ms_converter" --converter skills --source "$TMP_ROOT/Module_system" \
   --filename custom_skills.py --output "$TMP_ROOT/single_json" --json --quiet \
-  > "$TMP_ROOT/single_result.json" 2>"$TMP_ROOT/single.err" \
+  > "$TMP_ROOT/single_result.json" 2> "$TMP_ROOT/single.err" \
   || fail "ms_converter --converter skills failed: $(cat "$TMP_ROOT/single.err")"
 [ -f "$TMP_ROOT/single_json/skills_full.json" ] || fail "custom --filename run did not produce skills_full.json"
 cmp -s "$TMP_ROOT/single_json/skills_full.json" "$TMP_ROOT/json/skills_full.json" \
   || fail "custom --filename output differs from --all skills output"
 step "ms_converter: PASS (20/20 success, JSON matches Windows baseline)"
 
-echo "[smoke] PASS: SCO native roundtrip + baseline, ms_converter 20/20 baseline match"
+# ---------------------------------------------------------------------------
+# 3) texconv: DDS mip fix, dimension fix, BC1/BC2/BC3 -> PNG (UMB-L13)
+#    Argument forms match DDSProccesHelpers.cs and TerrainPalleteHelpers.cs.
+# ---------------------------------------------------------------------------
+step "texconv: DDS mipmap fix, dimension fix, PNG conversion"
+mkdir -p "$TMP_ROOT/dds/mip_bc1" "$TMP_ROOT/dds/mip2_bc3" "$TMP_ROOT/dds/dim6x5_bc1" \
+  "$TMP_ROOT/dds/convert_bc1" "$TMP_ROOT/dds/convert_bc2" "$TMP_ROOT/dds/normal_bc3"
+
+"$TOOLS_DIR/texconv" -m 5 -keepcoverage 1.0 -y \
+  -o "$TMP_ROOT/dds/mip_bc1" "$FIXTURES/dds/inputs/mip_bc1.dds" \
+  >"$TMP_ROOT/dds/mip_bc1.log" 2>&1 || fail "texconv mip_bc1 failed: $(cat "$TMP_ROOT/dds/mip_bc1.log")"
+"$TOOLS_DIR/texconv" -m 5 -keepcoverage 1.0 -y \
+  -o "$TMP_ROOT/dds/mip2_bc3" "$FIXTURES/dds/inputs/mip2_bc3.dds" \
+  >"$TMP_ROOT/dds/mip2_bc3.log" 2>&1 || fail "texconv mip2_bc3 failed: $(cat "$TMP_ROOT/dds/mip2_bc3.log")"
+"$TOOLS_DIR/texconv" -w 8 -h 8 -keepcoverage 1.0 -y \
+  -o "$TMP_ROOT/dds/dim6x5_bc1" "$FIXTURES/dds/inputs/dim6x5_bc1.dds" \
+  >"$TMP_ROOT/dds/dim6x5_bc1.log" 2>&1 || fail "texconv dim6x5_bc1 failed: $(cat "$TMP_ROOT/dds/dim6x5_bc1.log")"
+"$TOOLS_DIR/texconv" "$FIXTURES/dds/inputs/convert_bc1.dds" -ft png -srgb -y \
+  -o "$TMP_ROOT/dds/convert_bc1" -nologo \
+  >"$TMP_ROOT/dds/convert_bc1.log" 2>&1 || fail "texconv convert_bc1 failed: $(cat "$TMP_ROOT/dds/convert_bc1.log")"
+"$TOOLS_DIR/texconv" "$FIXTURES/dds/inputs/convert_bc2.dds" -ft png -srgb -y \
+  -o "$TMP_ROOT/dds/convert_bc2" -nologo \
+  >"$TMP_ROOT/dds/convert_bc2.log" 2>&1 || fail "texconv convert_bc2 failed: $(cat "$TMP_ROOT/dds/convert_bc2.log")"
+"$TOOLS_DIR/texconv" "$FIXTURES/dds/inputs/normal_bc3.dds" -ft png -srgb -y \
+  -o "$TMP_ROOT/dds/normal_bc3" -nologo \
+  >"$TMP_ROOT/dds/normal_bc3.log" 2>&1 || fail "texconv normal_bc3 failed: $(cat "$TMP_ROOT/dds/normal_bc3.log")"
+
+python3 "$COMPARE_DDS_SCRIPT" "$FIXTURES/dds/baseline" "$TMP_ROOT/dds" \
+  || fail "DDS output differs from Windows texconv baseline"
+
+if "$TOOLS_DIR/texconv" -y -o "$TMP_ROOT/dds/bad" "$TMP_ROOT/does-not-exist.dds" \
+  >"$TMP_ROOT/dds/bad.log" 2>&1; then
+  fail "texconv returned exit code 0 for a missing input file"
+fi
+step "texconv: PASS (DDS byte-identical to Windows baseline, PNG pixels identical)"
+
+# ---------------------------------------------------------------------------
+# 4) brf_sync: info / export / import (UMB-L12)
+# ---------------------------------------------------------------------------
+step "brf_sync: info / export / import against Windows baseline"
+BRF_BASE="$FIXTURES/brf/baseline"
+BRF_SAMPLE="$BRF_BASE/imported/synthetic.brf"
+mkdir -p "$TMP_ROOT/brf/info" "$TMP_ROOT/brf/export" "$TMP_ROOT/brf/imported" "$TMP_ROOT/brf/reimport"
+
+"$TOOLS_DIR/brf_sync" info "$BRF_SAMPLE" "$TMP_ROOT/brf/info" \
+  >"$TMP_ROOT/brf/info.log" 2>&1 || fail "brf_sync info failed: $(cat "$TMP_ROOT/brf/info.log")"
+python3 "$COMPARE_BRF_SCRIPT" json "$BRF_BASE/info/data.json" "$TMP_ROOT/brf/info/data.json" \
+  || fail "brf_sync info data.json differs from Windows baseline"
+
+"$TOOLS_DIR/brf_sync" export "$BRF_SAMPLE" "$TMP_ROOT/brf/export" \
+  >"$TMP_ROOT/brf/export.log" 2>&1 || fail "brf_sync export failed: $(cat "$TMP_ROOT/brf/export.log")"
+python3 "$COMPARE_BRF_SCRIPT" tree "$BRF_BASE/export" "$TMP_ROOT/brf/export" \
+  || fail "brf_sync export output differs from Windows baseline"
+
+"$TOOLS_DIR/brf_sync" import "$FIXTURES/brf/source" "$TMP_ROOT/brf/imported/synthetic.brf" \
+  >"$TMP_ROOT/brf/import.log" 2>&1 || fail "brf_sync import failed: $(cat "$TMP_ROOT/brf/import.log")"
+cmp -s "$BRF_BASE/imported/synthetic.brf" "$TMP_ROOT/brf/imported/synthetic.brf" \
+  || fail "brf_sync import output differs from Windows baseline byte stream"
+
+"$TOOLS_DIR/brf_sync" import "$TMP_ROOT/brf/export" "$TMP_ROOT/brf/reimport/synthetic.brf" \
+  >"$TMP_ROOT/brf/reimport.log" 2>&1 || fail "brf_sync re-import failed: $(cat "$TMP_ROOT/brf/reimport.log")"
+cmp -s "$BRF_BASE/reimport/synthetic.brf" "$TMP_ROOT/brf/reimport/synthetic.brf" \
+  || fail "brf_sync re-import output differs from Windows baseline byte stream"
+
+if "$TOOLS_DIR/brf_sync" info "$TMP_ROOT/does-not-exist.brf" "$TMP_ROOT/brf/bad" \
+  >"$TMP_ROOT/brf/bad.log" 2>&1; then
+  fail "brf_sync returned exit code 0 for a missing input file"
+fi
+step "brf_sync: PASS (import BRF byte-identical, info/export match Windows baseline)"
+
+echo "[smoke] PASS: SCO, ms_converter, texconv (DDS), brf_sync native smoke + Windows baseline match"
 exit 0

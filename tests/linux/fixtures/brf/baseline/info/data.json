@@ -1,0 +1,208 @@
+{
+    "animations": [
+        {
+            "name": "anim_idle",
+            "source": "Animations/anim_idle.smd"
+        }
+    ],
+    "bodies": [
+        {
+            "name": "body_box",
+            "primitives": [
+                {
+                    "faces": [
+                        [
+                            0,
+                            1,
+                            2
+                        ],
+                        [
+                            0,
+                            2,
+                            3
+                        ],
+                        [
+                            4,
+                            5,
+                            6
+                        ],
+                        [
+                            4,
+                            6,
+                            7
+                        ],
+                        [
+                            0,
+                            1,
+                            5
+                        ],
+                        [
+                            0,
+                            5,
+                            4
+                        ],
+                        [
+                            1,
+                            2,
+                            6
+                        ],
+                        [
+                            1,
+                            6,
+                            5
+                        ],
+                        [
+                            2,
+                            3,
+                            7
+                        ],
+                        [
+                            2,
+                            7,
+                            6
+                        ],
+                        [
+                            3,
+                            0,
+                            4
+                        ],
+                        [
+                            3,
+                            4,
+                            7
+                        ]
+                    ],
+                    "flags": 4263801960,
+                    "orientation": -1,
+                    "type": "manifold",
+                    "vertices": [
+                        {
+                            "x": 0.5,
+                            "y": -0.5,
+                            "z": -0.5
+                        },
+                        {
+                            "x": -0.5,
+                            "y": -0.5,
+                            "z": -0.5
+                        },
+                        {
+                            "x": -0.5,
+                            "y": 0.5,
+                            "z": -0.5
+                        },
+                        {
+                            "x": 0.5,
+                            "y": 0.5,
+                            "z": -0.5
+                        },
+                        {
+                            "x": 0.5,
+                            "y": -0.5,
+                            "z": 0.5
+                        },
+                        {
+                            "x": -0.5,
+                            "y": -0.5,
+                            "z": 0.5
+                        },
+                        {
+                            "x": -0.5,
+                            "y": 0.5,
+                            "z": 0.5
+                        },
+                        {
+                            "x": 0.5,
+                            "y": 0.5,
+                            "z": 0.5
+                        }
+                    ]
+                }
+            ],
+            "source": "Collisions/body_box.obj"
+        },
+        {
+            "name": "body_sphere",
+            "primitives": [
+                {
+                    "center": {
+                        "x": -0.375,
+                        "y": 0.375,
+                        "z": 0.375
+                    },
+                    "flags": 0,
+                    "radius": 1.2437342405319214,
+                    "type": "sphere"
+                }
+            ]
+        }
+    ],
+    "materials": [
+        {
+            "bump": "tex_normal",
+            "color_rgb": [
+                0.800000011920929,
+                0.75,
+                0.5
+            ],
+            "diffuseA": "tex_diffuse",
+            "diffuseB": "",
+            "enviro": "",
+            "flags": 0,
+            "name": "mat_synthetic",
+            "shader": "shdr_synthetic",
+            "spec": "none",
+            "specular_value": 45.0
+        }
+    ],
+    "meshes": [
+        {
+            "flags": 0,
+            "lod_level": 0,
+            "material": "mat_synthetic",
+            "name": "synthetic_quad",
+            "source": "Meshes/synthetic_quad.obj"
+        }
+    ],
+    "shaders": [
+        {
+            "fallback": "simple_shader",
+            "flags": 0,
+            "name": "shdr_synthetic",
+            "options": [
+                {
+                    "alphaOp": 2,
+                    "colorOp": 1,
+                    "flags": 0,
+                    "map": 0
+                },
+                {
+                    "alphaOp": 1,
+                    "colorOp": 5,
+                    "flags": 4,
+                    "map": 1
+                }
+            ],
+            "requirements": 0,
+            "technique": "tech_synthetic"
+        }
+    ],
+    "skeletons": [
+        {
+            "flags": 0,
+            "name": "skel_root",
+            "source": "Skeletons/skel_root.smd"
+        }
+    ],
+    "textures": [
+        {
+            "flags": 0,
+            "name": "tex_diffuse"
+        },
+        {
+            "flags": 3,
+            "name": "tex_normal"
+        }
+    ],
+    "version": "1.0"
+}

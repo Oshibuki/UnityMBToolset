@@ -18,3 +18,35 @@
    LD_PRELOAD=<shim> PYTHONIOENCODING=utf-8 wine mab_sco_repack.exe unpacked \
      -o repacked.sco -mo repack -ai repack -te repack
    ```
+
+### Iteration 3 新增 fixture（UMB-L12 / UMB-L13）
+
+- `dds/inputs/`：6 个合成 DDS（`mip_bc1.dds` 16×16 DXT1 单 mip，`mip2_bc3.dds` 16×16 DXT5
+  含 alpha 与 2 个 mip，`dim6x5_bc1.dds` 6×5 DXT1，`convert_bc1.dds`/`convert_bc2.dds`/`normal_bc3.dds`
+  为 8×8 DXT1/DXT3/DXT5）。全部由 `scripts/linux/gen_dds_fixtures.py` 以确定性数学渐变生成，
+  不含游戏资源。
+- `dds/baseline/`：Wine 11 下用原 `texconv.exe` 对上述输入按 C# 调用参数生成的基线：
+  `mip_bc1`/`mip2_bc3`（`-m 5 -keepcoverage 1.0 -y -o ...`）、
+  `dim6x5_bc1`（`-w 8 -h 8 -keepcoverage 1.0 -y -o ...`）、
+  `convert_bc1`/`convert_bc2`/`normal_bc3`（`<input> -ft png -srgb -y -o ... -nologo`）。
+- `brf/source/`：合成 BRF 源目录（data.json + 1 个网格 OBJ、2 骨骼 SMD/动画 SMD、
+  manifold 盒碰撞 OBJ、sphere 碰撞 OBJ），全部为手工构造的最小数据。
+- `brf/baseline/`：Wine 11 下用原 `brf_sync.exe` 生成的基线：
+  `imported/synthetic.brf`（source import）、`info/data.json`、`export/`（data.json 与
+  OBJ/SMD）、`reimport/synthetic.brf`（export→import）。
+- 基线生成命令示例（仅开发期对照；Wine 不是交付工具依赖）：
+  ```bash
+  WINE=/opt/deepin-wine11-stable/bin/wine
+  TEX=Assets/MBEditor/ExternalTools/texconv.exe
+  BRF=Assets/MBEditor/ExternalTools/BrfSync/brf_sync.exe
+  "$WINE" "$TEX" -m 5 -keepcoverage 1.0 -y -o 'Z:\...\out\mip_bc1' 'Z:\...\mip_bc1.dds'
+  "$WINE" "$TEX" 'Z:\...\normal_bc3.dds' -ft png -srgb -y -o 'Z:\...\out\normal_bc3' -nologo
+  "$WINE" "$BRF" import   'Z:\...\brf/source' 'Z:\...\imported\synthetic.brf'
+  "$WINE" "$BRF" info     'Z:\...\imported\synthetic.brf' 'Z:\...\info'
+  "$WINE" "$BRF" export   'Z:\...\imported\synthetic.brf' 'Z:\...\export'
+  "$WINE" "$BRF" import   'Z:\...\export' 'Z:\...\reimport\synthetic.brf'
+  ```
+- 注意：Wine 的 windowscodecs 把 WIC Fant 等非 NearestNeighbor 模式回退为最近邻，因此
+  `texconv.exe` 在 Wine 下的重采样/生成 mipmap 基线表现为最近邻采样；Linux 工具默认模式
+  复刻了该基线（详见 `Assets/MBEditor/ExternalTools/linux/PROVENANCE.md`）。基线 JSON 中
+  manifold 碰撞体的 `flags` 来自上游未初始化字段，比较脚本会归一化为 0。
