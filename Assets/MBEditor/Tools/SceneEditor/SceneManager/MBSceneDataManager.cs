@@ -175,8 +175,12 @@ public class MBSceneDataManager : MonoBehaviour
             if (_sceneData == null)
             {
                 var scn = sceneName;
-                if (scn.StartsWith("scn_")) scn = scn.Substring(4);
-                _sceneData = _module?.scenes.Find(scene => scene.name == scn);
+                if (scn != null && scn.StartsWith("scn_")) scn = scn.Substring(4);
+                // Null-safe: module.scenes can contain destroyed/missing MBSceneData
+                // references (e.g. after external cleanup); accessing .name on a
+                // destroyed object throws MissingReferenceException. Also guard
+                // against a null sceneName so the getter never throws.
+                _sceneData = _module?.scenes.Find(scene => scene != null && scene.name == scn);
             }
 
             return _sceneData;
