@@ -35,8 +35,6 @@ DEAD_PATHS = [
     "Assets/MBEditor/ExternalTools/MabScoTools/mab_sco_unpacked_reindex.exe.meta",
     "Assets/MBEditor/ExternalTools/MabScoTools/mab_sco_unpacked_raise_height.exe",
     "Assets/MBEditor/ExternalTools/MabScoTools/mab_sco_unpacked_raise_height.exe.meta",
-    "Assets/MBEditor/ExternalTools/MabScoTools/python38.dll",
-    "Assets/MBEditor/ExternalTools/MabScoTools/python38.dll.meta",
     "Assets/MBEditor/ExternalTools/MabScoTools/mab_sco_mo_remap_all_with_log.ps1",
     "Assets/MBEditor/ExternalTools/MabScoTools/mab_sco_mo_remap_all_with_log.ps1.meta",
     "Assets/MBEditor/Tools/BRFProcces/BRFProcessHandler.cs",
@@ -80,6 +78,20 @@ for path in ACTIVE_WINDOWS_TOOLS:
         fail("active Windows tool missing: " + path)
 if all(os.path.isfile(rel(path)) for path in ACTIVE_WINDOWS_TOOLS):
     ok("all 6 active Windows .exe tools preserved")
+
+# 3b) Runtime dependency next to the Windows SCO PyInstaller executables.
+# Iteration 5 wrongly deleted python38.dll; the original mab_sco_*.exe exit with
+# code 53 (no output) when the DLL is missing, verified with Wine on real SCO files.
+SCO_RUNTIME_DEPS = [
+    "Assets/MBEditor/ExternalTools/MabScoTools/python38.dll",
+    "Assets/MBEditor/ExternalTools/MabScoTools/python38.dll.meta",
+]
+for path in SCO_RUNTIME_DEPS:
+    full = rel(path)
+    if not os.path.isfile(full) or os.path.getsize(full) == 0:
+        fail("Windows SCO runtime dependency missing or empty: " + path)
+if all(os.path.isfile(rel(path)) and os.path.getsize(rel(path)) > 0 for path in SCO_RUNTIME_DEPS):
+    ok("Windows SCO runtime dependency python38.dll preserved")
 
 # 4) Linux native tools present and executable.
 LINUX_TOOLS = ["texconv", "brf_sync", "ms_converter", "mab_sco_unpack", "mab_sco_repack", "TerrainGenerator"]

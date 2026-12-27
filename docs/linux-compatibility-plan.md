@@ -71,7 +71,7 @@ UnityMBToolset 是面向 **Unity 6000.4.0f1** 的 **Editor-only** 工具集，�
 | `TerrainGenerator.exe` (388 KB) | PE32+ x64 C++，只依赖 KERNEL32 | `MBTerrainGeneratorHelpers.cs:25-49`；`MBTerrainRegenerator.cs:346-348`；`MBRegenerationHelper.cs:532-534` | 否（cmpxchg8b/Swyter 恢复的源码，需另行获取） |
 | `mb_data_to_json.exe` (4.0 MB) | PE32，py2exe Python 2.7（`python27.dll`，内含 `.pyo`） | **无调用方**：仅 `MBPathHelpers.cs:32-35` 定义路径方法且无人使用 | 否 |
 | `mab_sco_unpacked_reindex.exe`、`mab_sco_unpacked_raise_height.exe` | PE32 x86 | **无 C# 调用** | 否 |
-| `python38.dll` | PE32 DLL（Windows） | 上述 mab_sco exe 的运行时 | 否 |
+| `python38.dll` | PE32 DLL（Windows） | 上述 mab_sco exe 的运行时（迭代 5 真实 Mod 回归确认必须保留；缺失时原 exe 退出码 53，已恢复） | 否 |
 | `mab_sco_mo_remap_all_with_log.ps1` | PowerShell | 未使用；且引用的 `.cmd` 不在仓库中 | 否 |
 
 ### 3.3 构建与打包
@@ -115,7 +115,7 @@ UnityMBToolset 是面向 **Unity 6000.4.0f1** 的 **Editor-only** 工具集，�
 | **可直接用（预计无需改动或仅验证）** | 绝大多数 Editor C# 逻辑：JSON 解析/解码器、`BrfDiffEngine`/`JsonDiffEngine`/`TextureDiffEngine`、`MBScritableObjectDataCreator`、场景导出数据组装、Decorator（坡度/曲率/水位计算）、Flora 生成算法、ParticleSystem 生成、Prefab 生成、`BMPLoader`/`PFM/PGM/PPM` 解析、Terrain hash 编解码、Shader GUI 等；内置管线 shader 代码 | 静态检索无 Win32/Registry/DllImport/System.Drawing 依赖（见 3.1 与 4.1）；这些代码只依赖 Unity API 与 `System.IO`。仍需在 Unity 6000.4 Linux 下实际编译和测试确认 |
 | **直接可用但已具备 Linux 分支（需验收）** | `MBSCOHelpers.OpenFolder` 的 `UNITY_EDITOR_LINUX` → `xdg-open`；`EditorUtility.RevealInFinder`；`EditorUtility.OpenFolderPanel/SaveFilePanel`；`Map2D` 对 `graphicsUVStartsAtTop`/`Metal` 的判断 | `MBSCOHelpers.cs:517-529`；`Map2D.cs:76-80`。桌面 Linux 可用，无头环境会失败，需加保护 |
 | **需适配（小改）** | 工具路径解析（`MBPathHelpers.cs:27-59`）；游戏目录验证（`MBEditorSettings.cs:38`）；统一进程调用与参数传递（4.1 W9）；`cmd.exe` 兜底（W8）；大小写不敏感查找（W10）；Unity 路径归一化（W11）；文件属性（W12）；文档/死代码清理（W16/W17） | 均为 C# 层局部改造，可通过适配层与单测在 Linux/Windows 同时回归 |
-| **需替换或重写（外置工具）** | `texconv.exe`、`brf_sync.exe`、`ms_converter.exe`、`mab_sco_unpack/repack.exe`、`TerrainGenerator.exe`；`mb_data_to_json.exe`（删除）；`python38.dll`（移除）；`.ps1`（移除/替换） | 均为 Windows PE/打包产物；见 4.3 的逐项策略。**注意：源码不在本仓库，需先解决"从上游获取源码 + 许可证合规"或"重写"** |
+| **需替换或重写（外置工具）** | `texconv.exe`、`brf_sync.exe`、`ms_converter.exe`、`mab_sco_unpack/repack.exe`、`TerrainGenerator.exe`；`mb_data_to_json.exe`（删除）；`.ps1`（移除/替换）；`python38.dll`（保留：原 `mab_sco_*.exe` 运行时依赖，迭代 5 真实回归确认不可删除） | 均为 Windows PE/打包产物；见 4.3 的逐项策略。**注意：源码不在本仓库，需先解决"从上游获取源码 + 许可证合规"或"重写"** |
 
 ### 4.3 外置工具逐项策略
 
@@ -127,7 +127,7 @@ UnityMBToolset 是面向 **Unity 6000.4.0f1** 的 **Editor-only** 工具集，�
 | `texconv` | ① 使用 DirectXTex 的 Linux 构建版 `texconv`；② 或仅在 C# 中实现本工具所需子集（读 DDS 头、修正尺寸/mipmap、DDS→PNG 法线） | 中/低 | 使用点仅 `DDSProccesHelpers.cs` 与 `TerrainPalleteHelpers.cs`；DirectXTex 本身跨平台开源，风险低 |
 | `TerrainGenerator` | ① 获取源码 Linux 构建；② 或按 `Assets/MBEditor/Documentation/terrain.md`、`ground-specs.md` 与现有 C# 逻辑用 C# 重写，并与 Windows 输出对照 | 高/高 | C# 中已有一部分地形 hash 解析/几何计算（`MBTerrainGeneratorHelpers.cs:196-360`、`WarbandFloraGenerator.cs`），但完整的 `heightmap.txt` 等生成算法仍需源码或对照数据 |
 | `mb_data_to_json` | 直接删除（无调用） | 低/低 | `MBPathHelpers.cs:32-35` 定义后全仓无调用；确认外部无依赖后移除 |
-| `mab_sco_unpacked_reindex` / `raise_height` / `.ps1` / `python38.dll` | 删除或归档到 Windows 专用目录；Linux 不依赖 | 低/低 | C# 无调用；`.ps1` 依赖的 `.cmd` 未入库 |
+| `mab_sco_unpacked_reindex` / `raise_height` / `.ps1` | 删除或归档到 Windows 专用目录；Linux 不依赖 | 低/低 | C# 无调用；`.ps1` 依赖的 `.cmd` 未入库。`python38.dll` 是 `mab_sco_*.exe` 运行时依赖，迭代 5 已恢复保留 |
 
 > **Wine 兜底是否采纳**：本机虽有 Wine，但它是过渡方案而非 Linux 支持目标：32/64 位前缀、性能、许可与 CI 复杂度都高。建议把"原生 Linux 工具"作为验收标准；仅在某个工具源码暂时不可得时，允许用特性开关临时走 Wine，并保留移除计划。
 

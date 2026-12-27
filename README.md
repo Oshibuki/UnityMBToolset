@@ -59,7 +59,7 @@ The project ships native Linux builds of all external tools under `Assets/MBEdit
 4. Run **MBToolset → Diagnostics → Linux Preflight** to confirm all six native tools are **Available**.
 5. Optional GPU/shader check (no `-nographics`): `bash scripts/linux/verify_gpu.sh` (Xvfb + Mesa software GL by default).
 
-See [Linux verification & release notes](docs/linux/iteration-5-verification.md), [desktop GUI acceptance](docs/linux/desktop-gui-acceptance.md), [GPU/shader verification](docs/linux/gpu-shader-verification.md) and [CI](docs/linux/ci.md).
+See [Linux verification & release notes](docs/linux/iteration-5-verification.md), [real Mod regression](docs/linux/real-mod-regression.md), [desktop GUI acceptance](docs/linux/desktop-gui-acceptance.md), [GPU/shader verification](docs/linux/gpu-shader-verification.md) and [CI](docs/linux/ci.md).
 
 ## Workflow Overview
 

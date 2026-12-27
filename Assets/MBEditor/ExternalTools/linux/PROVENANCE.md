@@ -44,9 +44,10 @@
 - 实现方式：上游 CMake 的 `texconv` 命令行目标受 `WIN32` 条件限制且依赖 WIC/Win32 API，
   但 DirectXTex 库本身可在 Linux 构建。本目录交付的 Linux 原生 `texconv` 由
   `native/texconv/main.cpp`（约 500 行 CLI）链接 Linux 构建的 `libDirectXTex.a` 组成，
-  实现 C# 调用点用到的选项子集：`-w`、`-h`、`-m`、`-keepcoverage`、`-ft png`、
-  `-srgb`、`-y`、`-o`、`-nologo`。内部处理顺序与上游 `Texconv/texconv.cpp` 一致：
-  DDS 读取 → BC 解压 → 重采样/生成 mipmap → keepcoverage → BC 压缩 → 写出 DDS/PNG。
+  实现 C# 调用点用到的选项子集：`-w`、`-h`、`-m`、`-f R8G8B8A8_UNORM/B8G8R8A8_UNORM`、
+  `-keepcoverage`、`-ft png`、`-srgb`、`-y`、`-o`、`-nologo`。内部处理顺序与上游
+  `Texconv/texconv.cpp` 一致：DDS 读取 → BC 解压 → 重采样/生成 mipmap → keepcoverage →
+  BC 压缩/格式转换 → 写出 DDS/PNG。
 - 构建：`bash scripts/linux/build_texconv.sh` 在临时目录拉取上述 pinned commit，
   用 cmake/g++ 构建库并静态链接 libpng/zlib；运行时仅依赖 libc/libm/libstdc++/libgcc_s。
 - 默认重采样过滤行为与 Wine 基线说明：Windows texconv 在未指定 `-if` 时把默认过滤交给 WIC
@@ -63,6 +64,9 @@
     与 Windows 基线**逐字节一致**；
   - DDS→PNG（BC1/BC2/BC3，`-ft png -srgb`）：RGBA8 8×8，解码像素逐像素一致
     （maxdiff = 0）；PNG 容器字节不同（libpng 与 WIC 编码器差异），不影响像素/通道/尺寸比较。
+  - 真实 Mod 回归补充：未压缩 B8G8R8A8 / L16 经 `-f B8G8R8A8_UNORM` 转换后与 Wine 基线一致
+    （L16 转换在真实天空盒上存在 ≤1 个 8-bit LSB 舍入差，见 `docs/linux/real-mod-regression.md`）；
+    `-ft png` 会先把非 R8G8B8A8 格式转换为 RGBA8 再编码；最近邻基线同样支持 B8G8R8A8。
 
 ## brf_sync（UMB-L12）
 

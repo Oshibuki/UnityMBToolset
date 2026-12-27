@@ -4,9 +4,12 @@
 Usage: compare_terraingen.py <baseline_dir> <actual_dir>
 
 Comparison rules (documented in docs/linux/iteration-4-verification.md):
-  - heightmap.txt, layers_info.txt, region_config.txt: exact match after CRLF -> LF.
-  - normals.txt, tlt_*.txt: numeric values within relative tolerance 2e-5
-    (structure and number count must match exactly).
+  - layers_info.txt, region_config.txt: exact match after CRLF -> LF.
+  - heightmap.txt, normals.txt, tlt_*.txt: numeric values within relative tolerance
+    2e-5 (structure and number count must match exactly). Real Native terrain hashes
+    show max relative drift ~9.4e-6 in heightmap.txt from MSVC vs libstdc++/libm
+    floating point formatting/math, so heightmap is compared numerically like the
+    normals/layer files.
   - flora.json: structural equality with numeric tolerance 1e-5.
   - Any missing or extra file is a failure.
 """
@@ -98,7 +101,7 @@ def compare_dirs(baseline_dir, actual_dir):
             continue
         tb = norm_text(open(pb, "rb").read())
         ta = norm_text(open(pa, "rb").read())
-        if name in ("heightmap.txt", "layers_info.txt", "region_config.txt"):
+        if name in ("layers_info.txt", "region_config.txt"):
             if tb != ta:
                 errors.append("%s: text differs from baseline" % name)
         else:

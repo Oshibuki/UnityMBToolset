@@ -72,6 +72,20 @@
   按原行为不输出该文件。基线版本在合成案例上的数值容差见
   `scripts/linux/compare_terraingen.py` 与 `docs/linux/iteration-4-verification.md`。
 
+### 真实 Mod 回归补充 fixture（未压缩 DDS / 地形容差）
+
+- `dds/inputs/uncompressed_bgra8.dds`：8×8 B8G8R8A8 未压缩 DDS（纯数学渐变 + 变化 alpha）；
+  `dds/inputs/uncompressed_l16.dds`：8×8 L16（R16_UNORM）16 位未压缩 DDS，含 4 级 mip。
+- `dds/baseline/uncompressed_bgra8/`：Wine 原 `texconv.exe` 对
+  `uncompressed_bgra8.dds -m 4 -keepcoverage 1.0` 的基线；
+  `dds/baseline/convert_bgra8/`：同输入的 `-ft png -srgb` PNG 基线（比较像素）；
+  `dds/baseline/convert_l16/`：`uncompressed_l16.dds -f B8G8R8A8_UNORM` 的基线。
+  这些 fixture 同时覆盖 `texconv` 的未压缩格式 mip 修复（BGRA8 最近邻）、PNG 输出与
+  L16→BGRA8 转换，以及 `DDSPostprocessor` 的旧式 DDS 识别/转换。
+- 地形容差：`scripts/linux/compare_terraingen.py` 对 `heightmap.txt` 与 `normals.txt`/
+  `tlt_*.txt` 一样使用相对容差 `2e-5`；`smoke_tools.sh` 会用临时修改的基线自检
+  “容差内通过 / 超容差失败”。
+
 ### Iteration 5 新增 fixture（UMB-L15）
 
 - `module_e2e/module.ini`：合成自定义模块的 `module.ini`（仅合成字段，无游戏资源）。

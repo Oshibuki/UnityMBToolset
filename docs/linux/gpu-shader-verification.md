@@ -23,6 +23,20 @@
 支持的内联采样器 `SamplerState linear_clamp_sampler`（与 Unity 内置 compute shader 用法一致），
 D3D 与 OpenGL 均可用，Dispatch 读回像素正确。
 
+## 真实高度图 Compute 数据级补充（真实 Mod 回归）
+
+`MBRealModRegression.RunComputeBatch` 在 Xvfb + Mesa llvmpipe（OpenGLCore，非 `-nographics`）
+上使用真实 Native 场景 `TerrainGenerator` 高度图与真实 `tlt_green`/`tlt_rock` 图层验证：
+
+- `scn_village_1`（178×178）：`HatchlingErosion` `CSErosion` Dispatch 通过
+  （`maxAbsDelta=8.706467`、`meanAbsDelta=1.490604`、变化像素比例 1.0）；`TintComposite`
+  `CompositeAll` 通过（与模拟 `linear_clamp_sampler` 双线性采样的 CPU 参考对比
+  `maxDiff=0.0069`，超差像素 0）。
+- `scn_four_ways_inn`（107×107）：Erosion `maxAbsDelta=5.194994`；Tint `maxDiff=0.0065`，
+  超差像素 0。
+- 详细记录与日志路径见 `docs/linux/real-mod-regression.md`。桌面物理 GPU 下的真实 Terrain
+  预览/截图仍需按 `desktop-gui-acceptance.md` 第 6 步人工补验。
+
 ## 验证边界与未覆盖项
 
 1. **软件光栅化 ≠ 物理 GPU**：本次 GPU 验证在 llvmpipe（Mesa 软件 OpenGL）上完成，验证的是

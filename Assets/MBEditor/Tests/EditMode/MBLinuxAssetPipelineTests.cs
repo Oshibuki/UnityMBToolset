@@ -161,6 +161,114 @@ public class MBLinuxAssetPipelineTests
     }
 
     [Test]
+    public void DDSFormat_RecognizesLegacyUncompressedFormats()
+    {
+        byte[] bgra8 = File.ReadAllBytes(DdsFixture("uncompressed_bgra8.dds"));
+        Assert.AreEqual("A8R8G8B8", DDSPostprocessor.GetDDSFormat(bgra8));
+        Assert.IsFalse(DDSPostprocessor.NeedsUncompressedConversion(bgra8),
+            "32-bit BGRA8 DDS is importable by Unity and must not be converted");
+
+        byte[] l16 = (byte[])bgra8.Clone();
+        BitConverter.GetBytes(0x20000).CopyTo(l16, 80); // DDPF_LUMINANCE
+        BitConverter.GetBytes(0).CopyTo(l16, 84);
+        BitConverter.GetBytes(16).CopyTo(l16, 88);
+        BitConverter.GetBytes(0xFFFFu).CopyTo(l16, 92);
+        BitConverter.GetBytes(0u).CopyTo(l16, 96);
+        BitConverter.GetBytes(0u).CopyTo(l16, 100);
+        BitConverter.GetBytes(0u).CopyTo(l16, 104);
+        Assert.AreEqual("L16", DDSPostprocessor.GetDDSFormat(l16));
+        Assert.IsTrue(DDSPostprocessor.NeedsUncompressedConversion(l16),
+            "Legacy 16-bit L16/R16 DDS must be converted for Unity import");
+
+        byte[] converted = File.ReadAllBytes(DdsBaseline("convert_l16", "uncompressed_l16.dds"));
+        Assert.AreEqual("A8R8G8B8", DDSPostprocessor.GetDDSFormat(converted));
+        Assert.IsFalse(DDSPostprocessor.NeedsUncompressedConversion(converted),
+            "B8G8R8A8_UNORM DDS must be treated as already importable");
+
+        byte[] rgbaMasked = (byte[])converted.Clone();
+        BitConverter.GetBytes(0x000000FFu).CopyTo(rgbaMasked, 92);
+        BitConverter.GetBytes(0x00FF0000u).CopyTo(rgbaMasked, 100);
+        Assert.IsTrue(DDSPostprocessor.NeedsUncompressedConversion(rgbaMasked),
+            "RGBA8-masked DDS is rejected by Unity and must be converted to BGRA8");
+
+        byte[] dxt1 = File.ReadAllBytes(DdsFixture("mip_bc1.dds"));
+        Assert.AreEqual("DXT1", DDSPostprocessor.GetDDSFormat(dxt1));
+    }
+
+    [Test]
+    public void DDSPostprocessor_ProcessesUncompressedDdsWithoutFormatError()
+    {
+        ToolPath(MBTool.TexConv);
+        using var temp = new MBTestTempDir();
+        string target = temp.Combine("uncompressed_bgra8.dds");
+        File.Copy(DdsFixture("uncompressed_bgra8.dds"), target);
+
+        var errors = new System.Collections.Generic.List<string>();
+        Application.LogCallback handler = (condition, stackTrace, type) =>
+        {
+            if (type == LogType.Error && condition.Contains("Unsupported DDS format"))
+                errors.Add(condition);
+        };
+        Application.logMessageReceived += handler;
+        try
+        {
+            DDSPostprocessor.ProcessDDSTexture(target);
+        }
+        finally
+        {
+            Application.logMessageReceived -= handler;
+        }
+
+        Assert.IsEmpty(errors, "Valid uncompressed DDS reported as unsupported: " + string.Join(" || ", errors));
+        AssertDdsHeader(target, 8, 8, 4);
+        CollectionAssert.AreEqual(
+            File.ReadAllBytes(DdsBaseline("uncompressed_bgra8", "uncompressed_bgra8.dds")),
+            File.ReadAllBytes(target),
+            "Uncompressed DDS mip fix differs from the Windows texconv baseline");
+    }
+
+    [Test]
+    public void DDSPostprocessor_ConvertsLegacyL16ToRgba8()
+    {
+        ToolPath(MBTool.TexConv);
+        using var temp = new MBTestTempDir();
+        string target = temp.Combine("uncompressed_l16.dds");
+        File.Copy(DdsFixture("uncompressed_l16.dds"), target);
+
+        DDSPostprocessor.ProcessDDSTexture(target);
+
+        AssertDdsHeader(target, 8, 8, 4);
+        CollectionAssert.AreEqual(
+            File.ReadAllBytes(DdsBaseline("convert_l16", "uncompressed_l16.dds")),
+            File.ReadAllBytes(target),
+            "Converted L16 DDS differs from the Windows texconv -f B8G8R8A8_UNORM baseline");
+    }
+
+    [Test]
+    public void TexConv_UncompressedDdsToPng_ProducesRgbaPng()
+    {
+        ToolPath(MBTool.TexConv);
+        using var temp = new MBTestTempDir();
+        string outputDir = temp.Combine("png");
+        Directory.CreateDirectory(outputDir);
+
+        MBProcessResult result = MBProcessRunner.Run(
+            MBTool.TexConv,
+            new[]
+            {
+                DdsFixture("uncompressed_bgra8.dds"),
+                "-ft", "png", "-srgb", "-y", "-o", outputDir, "-nologo"
+            },
+            null,
+            60000);
+
+        Assert.IsTrue(result.Success, result.ErrorMessage);
+        string pngPath = Path.Combine(outputDir, "uncompressed_bgra8.png");
+        Assert.IsTrue(File.Exists(pngPath), $"PNG not produced: {pngPath}");
+        AssertPngRgba8Header(pngPath, 8, 8);
+    }
+
+    [Test]
     public void TexConv_DdsToPng_UsesResolverAndRunner()
     {
         ToolPath(MBTool.TexConv);

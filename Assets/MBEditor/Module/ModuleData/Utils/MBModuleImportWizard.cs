@@ -272,7 +272,7 @@ namespace MountAndBlade.ModdingToolkit
         /// ModuleSystemPath is already set on the module asset.
         /// </summary>
         public MBImportAutomationResult RunAutomatedImport(MBModule module, bool includeModelPipeline = true,
-            bool includePrefabs = true)
+            bool includePrefabs = true, bool includeDataConversion = true)
         {
             var result = new MBImportAutomationResult();
             if (module == null)
@@ -294,13 +294,20 @@ namespace MountAndBlade.ModdingToolkit
                     ImportStep.ImportResources,
                     ImportStep.ImportTextures,
                     ImportStep.CreateMaterials,
-                    ImportStep.PopulateBrfData,
-                    ImportStep.ConvertToJson,
-                    ImportStep.CreateScriptableObjects,
-                    ImportStep.CreateModelData,
-                    ImportStep.AssignMaterials,
-                    ImportStep.CreateTerrainPalette
+                    ImportStep.PopulateBrfData
                 };
+
+                if (includeDataConversion)
+                {
+                    sequence.AddRange(new[]
+                    {
+                        ImportStep.ConvertToJson,
+                        ImportStep.CreateScriptableObjects,
+                        ImportStep.CreateModelData,
+                        ImportStep.AssignMaterials,
+                        ImportStep.CreateTerrainPalette
+                    });
+                }
 
                 if (includeModelPipeline)
                 {
@@ -374,6 +381,14 @@ namespace MountAndBlade.ModdingToolkit
                         result.Success = false;
                         return result;
                     }
+                }
+
+                if (!includeDataConversion)
+                {
+                    // Asset-pipeline-only runs (e.g. a real module without Module_system):
+                    // succeed when every executed step completed; manual/data steps are not required.
+                    result.Success = string.IsNullOrEmpty(result.Error);
+                    return result;
                 }
 
                 RefreshAllStepStatuses();

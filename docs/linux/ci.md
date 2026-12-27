@@ -34,7 +34,7 @@ bash scripts/linux/verify_gpu.sh
 
 1. `linux-static` 与 `linux-unity` 两个必需检查均为绿色；
 2. `verify.sh` 输出 `PASS: release checks OK, smoke OK, compile 0 errors, EditMode tests failed="0"`；
-3. EditMode 测试失败数为 `0`（当前基线：既有 57 个测试不回归，加上迭代 5 新增的 E2E/稳健性测试，共 67 个）；
+3. EditMode 测试失败数为 `0`（当前基线：既有 57 个 + 迭代 5 的 10 个 + 真实 Mod 回归补充的 5 个，共 72 个）；
 4. `Logs/linux-release.log`、`Logs/linux-smoke.log`、`Logs/linux-compile.log`、`Logs/linux-tests.log` 与 `TestResults/editmode.xml` 在失败时可通过 workflow artifact `linux-verify-logs` 下载定位；
 5. Windows 回归由发布前手动 checklist 覆盖（`docs/linux/windows-regression-checklist.md`），因为托管 Windows runner 没有 Unity 许可证。
 

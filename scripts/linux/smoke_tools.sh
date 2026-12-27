@@ -152,7 +152,8 @@ step "ms_converter: PASS (20/20 success, JSON matches Windows baseline)"
 # ---------------------------------------------------------------------------
 step "texconv: DDS mipmap fix, dimension fix, PNG conversion"
 mkdir -p "$TMP_ROOT/dds/mip_bc1" "$TMP_ROOT/dds/mip2_bc3" "$TMP_ROOT/dds/dim6x5_bc1" \
-  "$TMP_ROOT/dds/convert_bc1" "$TMP_ROOT/dds/convert_bc2" "$TMP_ROOT/dds/normal_bc3"
+  "$TMP_ROOT/dds/convert_bc1" "$TMP_ROOT/dds/convert_bc2" "$TMP_ROOT/dds/normal_bc3" \
+  "$TMP_ROOT/dds/uncompressed_bgra8" "$TMP_ROOT/dds/convert_bgra8" "$TMP_ROOT/dds/convert_l16"
 
 "$TOOLS_DIR/texconv" -m 5 -keepcoverage 1.0 -y \
   -o "$TMP_ROOT/dds/mip_bc1" "$FIXTURES/dds/inputs/mip_bc1.dds" \
@@ -172,6 +173,18 @@ mkdir -p "$TMP_ROOT/dds/mip_bc1" "$TMP_ROOT/dds/mip2_bc3" "$TMP_ROOT/dds/dim6x5_
 "$TOOLS_DIR/texconv" "$FIXTURES/dds/inputs/normal_bc3.dds" -ft png -srgb -y \
   -o "$TMP_ROOT/dds/normal_bc3" -nologo \
   >"$TMP_ROOT/dds/normal_bc3.log" 2>&1 || fail "texconv normal_bc3 failed: $(cat "$TMP_ROOT/dds/normal_bc3.log")"
+# Legacy uncompressed B8G8R8A8 (real Warband UI icons use this format):
+# mip regeneration must be byte-identical to the Wine baseline and PNG output works.
+"$TOOLS_DIR/texconv" -m 4 -keepcoverage 1.0 -y \
+  -o "$TMP_ROOT/dds/uncompressed_bgra8" "$FIXTURES/dds/inputs/uncompressed_bgra8.dds" \
+  >"$TMP_ROOT/dds/uncompressed_bgra8.log" 2>&1 || fail "texconv uncompressed_bgra8 failed: $(cat "$TMP_ROOT/dds/uncompressed_bgra8.log")"
+"$TOOLS_DIR/texconv" "$FIXTURES/dds/inputs/uncompressed_bgra8.dds" -ft png -srgb -y \
+  -o "$TMP_ROOT/dds/convert_bgra8" -nologo \
+  >"$TMP_ROOT/dds/convert_bgra8.log" 2>&1 || fail "texconv convert_bgra8 failed: $(cat "$TMP_ROOT/dds/convert_bgra8.log")"
+# Legacy L16/R16 uncompressed DDS -> B8G8R8A8_UNORM (Unity-compatible) conversion.
+"$TOOLS_DIR/texconv" "$FIXTURES/dds/inputs/uncompressed_l16.dds" -f B8G8R8A8_UNORM -y \
+  -o "$TMP_ROOT/dds/convert_l16" \
+  >"$TMP_ROOT/dds/convert_l16.log" 2>&1 || fail "texconv convert_l16 failed: $(cat "$TMP_ROOT/dds/convert_l16.log")"
 
 python3 "$COMPARE_DDS_SCRIPT" "$FIXTURES/dds/baseline" "$TMP_ROOT/dds" \
   || fail "DDS output differs from Windows texconv baseline"
@@ -230,6 +243,32 @@ mkdir -p "$TMP_ROOT/terraingen"
 
 python3 "$COMPARE_TERRAINGEN_SCRIPT" "$TERRAINGEN_CASE/baseline_r3" "$TMP_ROOT/terraingen" \
   || fail "TerrainGenerator output differs from Windows baseline"
+
+# Heightmap comparison must use numeric tolerance (real Native hashes show ~1e-5 drift).
+cp -r "$TERRAINGEN_CASE/baseline_r3" "$TMP_ROOT/terraingen_tol"
+python3 - "$TMP_ROOT/terraingen_tol/heightmap.txt" <<'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding='utf-8').read()
+m = re.search(r'-?\d+\.\d+(?:[eE][-+]?\d+)?', text)
+val = float(m.group(0))
+open(path, 'w', encoding='utf-8').write(
+    text[:m.start()] + format(val + 5e-6, '.6f') + text[m.end():])
+PY
+python3 "$COMPARE_TERRAINGEN_SCRIPT" "$TERRAINGEN_CASE/baseline_r3" "$TMP_ROOT/terraingen_tol" \
+  >/dev/null || fail "compare_terraingen.py rejected a heightmap drift within tolerance"
+python3 - "$TMP_ROOT/terraingen_tol/heightmap.txt" <<'PY'
+import re, sys
+path = sys.argv[1]
+text = open(path, encoding='utf-8').read()
+m = re.search(r'-?\d+\.\d+(?:[eE][-+]?\d+)?', text)
+val = float(m.group(0))
+open(path, 'w', encoding='utf-8').write(
+    text[:m.start()] + format(val + 0.5, '.6f') + text[m.end():])
+PY
+if python3 "$COMPARE_TERRAINGEN_SCRIPT" "$TERRAINGEN_CASE/baseline_r3" "$TMP_ROOT/terraingen_tol" >/dev/null 2>&1; then
+  fail "compare_terraingen.py accepted a heightmap drift outside tolerance"
+fi
 
 if "$TOOLS_DIR/TerrainGenerator" "$TMP_ROOT/does-not-exist/out" "$TERRAINGEN_HASH" --flora \
   >"$TMP_ROOT/terraingen_bad.log" 2>&1; then

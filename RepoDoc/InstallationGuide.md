@@ -121,3 +121,4 @@ Then point **MBToolset → Settings** at `/tmp/umb-synthetic-warband` and follow
 
 - `docs/linux/iteration-1-verification.md` … `iteration-4-verification.md`: per-iteration verification records.
 - `docs/linux/iteration-5-verification.md`: end-to-end import, release quality, compile/test logs and remaining risks.
+- `docs/linux/real-mod-regression.md`: real Steam Warband Native regression (module structure, SCO/BRF/DDS/TerrainGenerator baselines, real scene pipeline, real heightmap Erosion/Tint compute, fixes and remaining desktop/Windows steps).

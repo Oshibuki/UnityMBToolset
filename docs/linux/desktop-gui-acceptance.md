@@ -25,7 +25,10 @@
    `Textures/tex_diffuse.dds`、`tex_normal.dds`）、`CommonRes/synthetic.brf` 与全局 `Textures/`。
 
    如需同时验收真实模块/真实场景，可把第 3 步目录换成你本地合法安装的 Warband 路径，并对其中的
-   `Native` 与自定义模块执行相同步骤（不要提交任何游戏资源）。
+   `Native` 与自定义模块执行相同步骤（不要提交任何游戏资源）。Steam 安装的 `Native` 只有编译
+   后的 `.txt`，没有 `Module_system`，因此向导只能完成到资产阶段（Phase 1）；`Napoleonic Wars`
+   与 `Viking Conquest` 目录仅含 WSE2 着色器，不是可导入模块。真实模块/场景的可自动化回归结果
+   见 `docs/linux/real-mod-regression.md`。
 
 ## 验收步骤
 
@@ -57,11 +60,15 @@
      `Materials/mat_synthetic.mat`、`Prefabs/`；`Configs/BRFDataBase.asset` 与
      `Configs/SyntheticLinuxModule_TerrainPalette.asset` 存在；
    - 在 Inspector 随机点开 `itm_dummy`、`kingdom_1`、`mat_synthetic` 与一个 prefab，确认引用不为 Missing。
-6. **场景/地形（可选，真实模块路径下更完整）**：
+6. **场景/地形（真实模块路径下更完整，当前桌面验收 PARTIAL 项）**：
    - 打开 Scene Editor，确认 General/Heightmap/Decorator/Erosion/Tint/Export 等 tab 可切换且无平台异常；
    - Erosion tab 在桌面 GPU 下显示正常（无 "GPU compute unavailable" 警告），Tint tab 能生成预览；
-   - 用合成 SCO（`tests/linux/fixtures/scn_synthetic.sco`）导入场景、生成地形并 Repack/Export，
-     与 `docs/linux/iteration-4-verification.md` 记录一致。
+   - **真实地形补验**：导入一个真实 Native 场景（例如 `scn_village_1`，地形 hash 见
+     `Modules/Native/scenes.txt`）后，在 Erosion/Tint tab 实际触发一次预览并保存截图/日志；
+     Xvfb+llvmpipe 下真实高度图数据级 Erosion/Tint compute 已通过
+     （`docs/linux/real-mod-regression.md`），但桌面物理 GPU 的真实 Terrain 预览仍需人工确认；
+   - 用合成 SCO（`tests/linux/fixtures/scn_synthetic.sco`）或真实 SCO 导入场景、生成地形并
+     Repack/Export，与 `docs/linux/iteration-4-verification.md` / `real-mod-regression.md` 记录一致。
 7. **重启持久化**：关闭 Unity 编辑器，重新打开工程。
    - `SyntheticLinuxModule` 的 JSON/DataBase/Resource/Materials/Prefabs 资产仍可加载，无 Missing 引用；
    - 再次打开 `MBToolset → Import Module` 显示 `(Already Imported)`，不会丢失向导状态。

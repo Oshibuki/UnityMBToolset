@@ -53,14 +53,17 @@ bash scripts/linux/build_terraingen.sh
 
 | 输出文件 | Windows 基线（Wine 11 + 原 exe） | Linux 原生输出 | 结果 |
 |---|---|---|---|
-| `heightmap.txt` | 41×41 高度网格 | 同左 | 文本一致（CRLF→LF 后） |
+| `heightmap.txt` | 41×41 高度网格 | 同左 | 数值一致（相对容差 `2e-5`；真实 hash 最大相对漂移约 `9.3e-6`） |
 | `layers_info.txt` | region 3 / ground spec 列表 | 同左 | 文本一致 |
 | `region_config.txt` | RegionType/Barrenness/ground specs | 同左 | 文本一致 |
 | `normals.txt` | 41×41 法线网格 | 同左 | 数值一致（相对容差 `2e-5`） |
 | `tlt_{rock,earth,green,riverbed}.txt` | 41×41 层权重 | 同左 | 数值一致（相对容差 `2e-5`） |
 | `flora.json` | 合成 flora 数据库实例 | 同左 | 结构一致，数值容差 `1e-5` |
 
-比较规则实现于 `scripts/linux/compare_terraingen.py`。开发期还使用同一套 Wine 原 exe
+比较规则实现于 `scripts/linux/compare_terraingen.py`（`layers_info.txt`/`region_config.txt`
+严格文本比较；`heightmap.txt`、`normals.txt`、`tlt_*.txt` 数值容差 `2e-5`——真实 Native
+hash 的 `heightmap.txt` 实测存在最大约 `9.3e-6` 的 MSVC/libm 打印与舍入差，故已从严格文本
+改为数值比较）。开发期还使用同一套 Wine 原 exe
 基线验证了 10 个 region（3/2/4/5/11/10/12/13/1/9）、默认内置 flora 种类，以及
 `fkf_align_with_ground`/`fkf_on_green_ground`/`fkf_rock_ground`/`fkf_guarantee` 与
 `colony_properties` 等合成数据库组合；差异均在该脚本容差内（浮点最大误差约 `1e-6`，
@@ -105,7 +108,8 @@ region 3 基线用于 smoke 与 EditMode 回归。
    公开源码，本项目按原 exe 运行输出与反汇编行为重写。正式再分发前需确认上游授权及
    扩展行为复刻的法律风险。
 2. **浮点打印/舍入容差**：MSVC 与 libstdc++/libm 在部分浮点打印/数学函数上存在约
-   `1e-6` 级差异；已验证/记录容差为网格/法线 `2e-5`、`flora.json` 数值 `1e-5`。
+   `1e-6` 级差异；已验证/记录容差为高度图/法线/图层 `2e-5`、`flora.json` 数值 `1e-5`。
+   真实 13 个 Native hash 的实测最大相对差约 `9.3e-6`（见 `docs/linux/real-mod-regression.md`）。
    若要求逐字节一致，需要进一步复刻 MSVC 格式化/数学函数细节。
 3. **手工 GUI 验收未执行**：当前验证环境为 Unity `-batchmode -nographics`，只验证了
    场景数据链路与 tab 注册表初始化；场景编辑器的图形界面 tab 打开/交互与截图/日志需在

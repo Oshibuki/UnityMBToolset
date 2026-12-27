@@ -58,8 +58,12 @@
 
 - 删除（含 `.meta`）：`Assets/MBEditor/ExternalTools/mb_data_to_json.exe`、
   `MabScoTools/mab_sco_unpacked_reindex.exe`、`MabScoTools/mab_sco_unpacked_raise_height.exe`、
-  `MabScoTools/python38.dll`、`MabScoTools/mab_sco_mo_remap_all_with_log.ps1`；
+  `MabScoTools/mab_sco_mo_remap_all_with_log.ps1`；
   删除死代码 `Assets/MBEditor/Tools/BRFProcces/BRFProcessHandler.cs`（无调用方）。
+- **更正（真实 Mod 回归发现）**：`MabScoTools/python38.dll` 不是死资产——它是 Windows
+  `mab_sco_unpack.exe`/`mab_sco_repack.exe`（PyInstaller 打包）的运行时依赖；缺失时 Wine 原
+  exe 直接以退出码 53 无输出退出。已恢复该 DLL 与 `.meta`，并在
+  `scripts/linux/check_release.py` 增加保留检查。详见 `docs/linux/real-mod-regression.md`。
 - 移除 `MBTool.MBDataJsonConverter` 枚举/路径解析/显示名与
   `MBPathHelpers.MBDataJsonConverterPath()`；`MBToolResolverTests` 同步更新。
 - 保留 6 个在用 Windows `.exe` 与原有 Windows 路径解析不变（Windows 行为不变）：
@@ -143,8 +147,9 @@
 - 工具 smoke：PASS（SCO / ms_converter / texconv / brf_sync / TerrainGenerator，全部合成样本，
   无 Wine）；
 - Unity 6000.6.12f1 批处理编译：exit 0，`Logs/linux-compile.log` 无 `error CS`；
-- EditMode：`TestResults/editmode.xml` `testcasecount="67" passed="67" failed="0"`
-  （既有 57 个测试全部保留并通过 + 迭代 5 新增 10 个测试）。
+- EditMode：`TestResults/editmode.xml` `testcasecount="72" passed="72" failed="0"`
+  （既有 57 个 + 迭代 5 的 10 个 + 真实 Mod 回归补充的 5 个测试：未压缩 DDS 格式识别/处理/
+  PNG/L16→BGRA8 转换与地形容差脚本测试）。
 
 日志路径：
 - `Logs/linux-release.log`
@@ -166,7 +171,7 @@
 - `bash scripts/linux/setup-tools.sh --check`：仅检查模式 PASS；
 - `bash scripts/linux/smoke_tools.sh`：`PASS: SCO, ms_converter, texconv (DDS), brf_sync,
   TerrainGenerator native smoke + Windows baseline match`；
-- `python3 scripts/linux/check_release.py`：`PASS: 10 checks passed`。
+- `python3 scripts/linux/check_release.py`：`PASS: 11 checks passed`（含 `python38.dll` 保留检查）。
 
 （干净归档未重新运行完整 Unity 编译/EditMode，因为 Unity `Library/` 导入需数分钟且与当前
 工作树共享同一已安装许可证；完整 `verify.sh` 结果见第 3 节。）
@@ -190,5 +195,8 @@
    Wine 基线（Linux texconv 复刻最近邻）在 DDS 重采样像素上可能不同（尺寸/格式/mip 布局不变）。
 5. **CI 远端未验证**：workflow 仅本地语法检查；自托管 Unity runner 的许可证激活、标签与存储需
    用户/运维配置后首次运行确认。
-6. **真实资源回归未做**：本任务仅使用合成 fixture；真实 Mod 的导入/场景同步需用户提供本地合法
-   模块路径后另做回归。
+6. **真实资源回归已完成可自动化部分**：已用本地 Steam Warband `Native` 完成真实 BRF/纹理/
+   场景/terrain hash/Erosion+Tint compute 回归，并修复未压缩 DDS 导入（新增 BGRA8 转换）与
+   `python38.dll` 保留问题；真实 Native 缺少 `Module_system`（NW/VC 仅为 WSE2 着色器目录，无
+   真实 `.py`），向导 Phase 2 与桌面交互/真实地形预览仍需补验。完整报告：
+   `docs/linux/real-mod-regression.md`。

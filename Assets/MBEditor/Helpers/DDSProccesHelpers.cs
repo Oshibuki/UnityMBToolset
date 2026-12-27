@@ -37,6 +37,41 @@ public static class DDSProccesHelpers
         }
     }
 
+    /// <summary>
+    /// Converts a legacy uncompressed DDS (e.g. L16/R16 skybox or B5G5R5A1) to a
+    /// B8G8R8A8_UNORM DDS. Unity's IHV image importer accepts the BGRA8 legacy mask
+    /// layout (A8R8G8B8) but rejects RGBA8-masked uncompressed DDS files.
+    /// </summary>
+    public static void ConvertToBgra8(string path)
+    {
+        MBToolResolution resolution = MBToolResolver.Resolve(MBTool.TexConv);
+        if (!resolution.IsAvailable)
+        {
+            Debug.LogError(resolution.ErrorMessage);
+            return;
+        }
+
+        string outputPath = Path.GetDirectoryName(path) ?? "";
+        MBFileSystemUtil.ClearReadOnlyAttribute(path);
+        MBFileSystemUtil.ClearReadOnlyAttribute(Path.Combine(outputPath, Path.GetFileName(path)));
+
+        var arguments = new[]
+        {
+            "-f", "B8G8R8A8_UNORM",
+            "-y",
+            "-o", outputPath,
+            path
+        };
+
+        MBProcessResult result = MBProcessRunner.RunPath(
+            resolution.Path, arguments, Path.GetDirectoryName(resolution.Path), MBProcessRunner.DefaultTimeoutMs);
+
+        if (!result.Success)
+        {
+            Debug.LogError($"Failed to convert DDS format for {Path.GetFileName(path)}: {result.ErrorMessage}");
+        }
+    }
+
     public static void FixDimensions(string path, int width, int height)
     {
         MBToolResolution resolution = MBToolResolver.Resolve(MBTool.TexConv);

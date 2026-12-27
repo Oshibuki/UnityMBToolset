@@ -185,13 +185,14 @@ public class MBLinuxTerrainGeneratorTests
                 JToken actualJson = JToken.Parse(File.ReadAllText(actualPath));
                 AssertJsonNear(expectedJson, actualJson, "flora.json");
             }
-            else if (fileName == "heightmap.txt" || fileName == "layers_info.txt" ||
-                     fileName == "region_config.txt")
+            else if (fileName == "layers_info.txt" || fileName == "region_config.txt")
             {
                 AssertExactText(expectedPath, actualPath);
             }
             else
             {
+                // heightmap.txt is compared numerically: real Native terrain hashes show
+                // up to ~1e-5 relative drift from MSVC vs libstdc++/libm math/formatting.
                 AssertNumericTextNear(expectedPath, actualPath);
             }
         }
@@ -206,6 +207,46 @@ public class MBLinuxTerrainGeneratorTests
         Assert.IsNotNull(green, "ReadLayerFile returned null for tlt_green.txt");
         Assert.AreEqual(41, green.GetLength(0));
         Assert.AreEqual(41, green.GetLength(1));
+    }
+
+    [Test]
+    public void CompareTerrainScript_UsesNumericToleranceForHeightmap()
+    {
+        string baselineDir = TerrainFixture("baseline_r3");
+        string script = Path.GetFullPath(Path.Combine(
+            Application.dataPath, "..", "scripts", "linux", "compare_terraingen.py"));
+        Assert.IsTrue(File.Exists(script), "Missing compare_terraingen.py: " + script);
+
+        using var temp = new MBTestTempDir();
+        string copyDir = temp.Combine("actual");
+        Directory.CreateDirectory(copyDir);
+        foreach (string file in Directory.GetFiles(baselineDir))
+            File.Copy(file, Path.Combine(copyDir, Path.GetFileName(file)));
+
+        string heightmapPath = Path.Combine(copyDir, "heightmap.txt");
+        string original = File.ReadAllText(heightmapPath);
+        Match number = NumberRegex.Match(original);
+        Assert.IsTrue(number.Success, "heightmap.txt has no numeric values");
+        double value = double.Parse(number.Value, CultureInfo.InvariantCulture);
+
+        string Perturb(double delta)
+        {
+            return original.Substring(0, number.Index) +
+                   (value + delta).ToString("R", CultureInfo.InvariantCulture) +
+                   original.Substring(number.Index + number.Length);
+        }
+
+        File.WriteAllText(heightmapPath, Perturb(5e-6));
+        MBProcessResult within = MBProcessRunner.RunPath(
+            "/usr/bin/env", new[] { "python3", script, baselineDir, copyDir }, null, 60000);
+        Assert.IsTrue(within.Success,
+            "compare_terraingen.py rejected drift within tolerance: " + within.ErrorMessage +
+            "\n" + within.StandardError);
+
+        File.WriteAllText(heightmapPath, Perturb(0.5));
+        MBProcessResult beyond = MBProcessRunner.RunPath(
+            "/usr/bin/env", new[] { "python3", script, baselineDir, copyDir }, null, 60000);
+        Assert.IsFalse(beyond.Success, "compare_terraingen.py accepted drift outside tolerance");
     }
 
     [Test]

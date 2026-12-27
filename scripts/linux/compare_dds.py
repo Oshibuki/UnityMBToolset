@@ -2,7 +2,8 @@
 """Compare native Linux texconv outputs with the committed Windows baseline.
 
 DDS: checks dimensions, format and mip count, then decodes every mip level
-     (BC1/BC2/BC3) and requires exact RGBA pixel equality.
+     (BC1/BC2/BC3 and legacy uncompressed RGB formats) and requires exact RGBA
+     pixel equality.
 PNG: checks RGBA8 dimensions and requires exact RGBA pixel equality (PNG
      container bytes may differ because libpng vs WIC encode differently).
 """
@@ -61,35 +62,71 @@ def decode_bc3_block(data, off):
     return out
 
 
+def mask_channel(value, mask):
+    if mask == 0:
+        return None
+    shift = (mask & -mask).bit_length() - 1
+    maxval = mask >> shift
+    channel = (value & mask) >> shift
+    return (channel * 255 + maxval // 2) // maxval if maxval else 0
+
+
 def decode_dds(path):
     d = open(path, 'rb').read()
     assert d[:4] == b'DDS ', path
     h, w = struct.unpack_from('<II', d, 12)
     mips = struct.unpack_from('<I', d, 28)[0] or 1
-    fourcc = d[84:88].decode('ascii')
-    blocksize = {'DXT1': 8, 'DXT3': 16, 'DXT5': 16}[fourcc]
+    pf_flags, = struct.unpack_from('<I', d, 80)
+    fourcc = d[84:88].decode('ascii', 'replace').rstrip('\x00') if (pf_flags & 0x4) else ''
+    bits, rmask, gmask, bmask, amask = struct.unpack_from('<5I', d, 88)
+    fmt = (bool(pf_flags & 0x4), fourcc, bits, rmask, gmask, bmask, amask)
     off = 128
     levels = []
-    for level in range(mips):
-        mw, mh = max(1, w >> level), max(1, h >> level)
-        bw, bh = (mw + 3) // 4, (mh + 3) // 4
-        pixels = [[None] * mw for _ in range(mh)]
-        for by in range(bh):
-            for bx in range(bw):
-                if fourcc == 'DXT1':
-                    blk = decode_bc1_block(d, off, allow_alpha=True)
-                elif fourcc == 'DXT3':
-                    blk = decode_bc2_block(d, off)
-                else:
-                    blk = decode_bc3_block(d, off)
-                off += blocksize
-                for y in range(4):
-                    for x in range(4):
-                        gx, gy = bx * 4 + x, by * 4 + y
-                        if gx < mw and gy < mh:
-                            pixels[gy][gx] = blk[y * 4 + x]
-        levels.append((mw, mh, pixels))
-    return {'w': w, 'h': h, 'mips': mips, 'fourcc': fourcc, 'levels': levels, 'raw': d}
+    if fourcc:
+        blocksize = {'DXT1': 8, 'DXT3': 16, 'DXT5': 16}[fourcc]
+        for level in range(mips):
+            mw, mh = max(1, w >> level), max(1, h >> level)
+            bw, bh = (mw + 3) // 4, (mh + 3) // 4
+            pixels = [[None] * mw for _ in range(mh)]
+            for by in range(bh):
+                for bx in range(bw):
+                    if fourcc == 'DXT1':
+                        blk = decode_bc1_block(d, off, allow_alpha=True)
+                    elif fourcc == 'DXT3':
+                        blk = decode_bc2_block(d, off)
+                    else:
+                        blk = decode_bc3_block(d, off)
+                    off += blocksize
+                    for y in range(4):
+                        for x in range(4):
+                            gx, gy = bx * 4 + x, by * 4 + y
+                            if gx < mw and gy < mh:
+                                pixels[gy][gx] = blk[y * 4 + x]
+            levels.append((mw, mh, pixels))
+    else:
+        assert bits in (16, 24, 32), ('unsupported uncompressed DDS bit depth', bits)
+        step = bits // 8
+        for level in range(mips):
+            mw, mh = max(1, w >> level), max(1, h >> level)
+            pixels = [[None] * mw for _ in range(mh)]
+            for y in range(mh):
+                for x in range(mw):
+                    pos = off + (y * mw + x) * step
+                    if step == 2:
+                        value = struct.unpack_from('<H', d, pos)[0]
+                    elif step == 3:
+                        value = d[pos] | (d[pos + 1] << 8) | (d[pos + 2] << 16)
+                    else:
+                        value = struct.unpack_from('<I', d, pos)[0]
+                    r = mask_channel(value, rmask)
+                    g = mask_channel(value, gmask)
+                    b = mask_channel(value, bmask)
+                    a = mask_channel(value, amask)
+                    pixels[y][x] = (r, g, b, 255 if a is None else a)
+            off += mw * mh * step
+            levels.append((mw, mh, pixels))
+    return {'w': w, 'h': h, 'mips': mips, 'fourcc': fourcc, 'fmt': fmt,
+            'levels': levels, 'raw': d}
 
 
 def decode_png(path):
@@ -143,7 +180,7 @@ def decode_png(path):
 def compare_dds(base, new):
     a, b = decode_dds(base), decode_dds(new)
     diffs = []
-    for key in ('w', 'h', 'mips', 'fourcc'):
+    for key in ('w', 'h', 'mips', 'fourcc', 'fmt'):
         if a[key] != b[key]:
             diffs.append(f'{key}: baseline={a[key]} native={b[key]}')
     if a['mips'] == b['mips'] and a['w'] == b['w'] and a['h'] == b['h']:

@@ -43,10 +43,18 @@ static size_t CountMips(size_t width, size_t height) noexcept
 //   src = (dst * srcSize) / dstSize
 // Reproducing that mapping makes the Linux tool byte-compatible with the
 // committed Windows baseline for the default invocation used by the C# callers.
-static HRESULT CopyNearestRgba8(const Image& src, const Image& dst)
+// Formats for which Wine's WIC bitmap scaler is selected by upstream texconv
+// (32bpp RGBA/BGRA); DirectXTex built-in filters are used for formats WIC cannot map.
+static bool IsNearestBaselineFormat(DXGI_FORMAT format) noexcept
 {
-    if (src.format != DXGI_FORMAT_R8G8B8A8_UNORM || dst.format != DXGI_FORMAT_R8G8B8A8_UNORM)
+    return format == DXGI_FORMAT_R8G8B8A8_UNORM || format == DXGI_FORMAT_B8G8R8A8_UNORM;
+}
+
+static HRESULT CopyNearestBaseline(const Image& src, const Image& dst)
+{
+    if (src.format != dst.format || !IsNearestBaselineFormat(src.format))
         return E_NOTIMPL;
+    const size_t bpp = 4;
     for (size_t y = 0; y < dst.height; ++y)
     {
         const size_t sy = std::min(src.height - 1, (y * src.height) / dst.height);
@@ -55,7 +63,7 @@ static HRESULT CopyNearestRgba8(const Image& src, const Image& dst)
         for (size_t x = 0; x < dst.width; ++x)
         {
             const size_t sx = std::min(src.width - 1, (x * src.width) / dst.width);
-            memcpy(drow + x * 4, srow + sx * 4, 4);
+            memcpy(drow + x * bpp, srow + sx * bpp, bpp);
         }
     }
     return S_OK;
@@ -76,7 +84,7 @@ static HRESULT ResizeNearestBaseline(const Image* srcImages, size_t nimages, con
     {
         const Image* src = &srcImages[item];
         const Image* dst = result.GetImage(0, item, 0);
-        hr = CopyNearestRgba8(*src, *dst);
+        hr = CopyNearestBaseline(*src, *dst);
         if (FAILED(hr))
             return hr;
     }
@@ -115,7 +123,7 @@ static HRESULT GenerateMipMapsNearestBaseline(const Image& baseImage, size_t lev
         const Image* img = mipChain.GetImage(level, 0, 0);
         if (!img)
             return E_POINTER;
-        hr = CopyNearestRgba8(baseImage, *img);
+        hr = CopyNearestBaseline(baseImage, *img);
         if (FAILED(hr))
             return hr;
     }
@@ -200,6 +208,7 @@ static void PrintUsage(const char* argv0)
               << "  -w <n>            width for output\n"
               << "  -h <n>            height for output\n"
               << "  -m <n>            maximum mip levels for output\n"
+              << "  -f <format>       pixel format for output (R8G8B8A8_UNORM)\n"
               << "  -keepcoverage <f> preserve alpha coverage reference (0..1)\n"
               << "  -ft <fmt>         output file type: dds (default) or png\n"
               << "  -srgb             sRGB filter mode (accepted for compatibility)\n"
@@ -225,6 +234,7 @@ int main(int argc, char** argv)
     size_t width = 0;
     size_t height = 0;
     size_t mipLevels = 0;
+    DXGI_FORMAT requestedFormat = DXGI_FORMAT_UNKNOWN;
     float preserveAlphaCoverageRef = 0.0f;
     TEX_FILTER_FLAGS dwFilter = TEX_FILTER_DEFAULT;
     TEX_FILTER_FLAGS dwSRGB = TEX_FILTER_DEFAULT;
@@ -266,6 +276,19 @@ int main(int argc, char** argv)
             const char* s = needValue("-m");
             if (!ParseUInt(s, v)) { std::cerr << "texconv: invalid -m value: " << s << "\n"; return 1; }
             mipLevels = v;
+        }
+        else if (arg == "-f")
+        {
+            const char* s = needValue("-f");
+            if (strcmp(s, "R8G8B8A8_UNORM") == 0)
+                requestedFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+            else if (strcmp(s, "B8G8R8A8_UNORM") == 0)
+                requestedFormat = DXGI_FORMAT_B8G8R8A8_UNORM;
+            else
+            {
+                std::cerr << "texconv: unsupported -f format (Linux subset): " << s << "\n";
+                return 1;
+            }
         }
         else if (arg == "-keepcoverage")
         {
@@ -361,7 +384,7 @@ int main(int argc, char** argv)
 
     size_t tMips = (!mipLevels && info.mipLevels > 1) ? info.mipLevels : mipLevels;
 
-    const DXGI_FORMAT tformat = info.format;
+    DXGI_FORMAT tformat = requestedFormat != DXGI_FORMAT_UNKNOWN ? requestedFormat : info.format;
 
     std::unique_ptr<ScratchImage> cimage;
     if (IsCompressed(info.format))
@@ -391,7 +414,7 @@ int main(int argc, char** argv)
     if (info.width != twidth || info.height != theight)
     {
         auto timage = std::make_unique<ScratchImage>();
-        if ((dwFilter & TEX_FILTER_MODE_MASK) == 0 && info.format == DXGI_FORMAT_R8G8B8A8_UNORM)
+        if ((dwFilter & TEX_FILTER_MODE_MASK) == 0 && IsNearestBaselineFormat(info.format))
             hr = ResizeNearestBaseline(image->GetImages(), image->GetImageCount(), image->GetMetadata(),
                                        twidth, theight, *timage);
         else
@@ -476,7 +499,7 @@ int main(int argc, char** argv)
     if ((!tMips || info.mipLevels != tMips) && (info.width > 1 || info.height > 1 || info.depth > 1))
     {
         auto timage = std::make_unique<ScratchImage>();
-        if ((dwFilter & TEX_FILTER_MODE_MASK) == 0 && info.format == DXGI_FORMAT_R8G8B8A8_UNORM
+        if ((dwFilter & TEX_FILTER_MODE_MASK) == 0 && IsNearestBaselineFormat(info.format)
             && info.arraySize == 1 && info.dimension == TEX_DIMENSION_TEXTURE2D)
             hr = GenerateMipMapsNearestBaseline(*image->GetImage(0, 0, 0), tMips, *timage);
         else
@@ -550,6 +573,21 @@ int main(int argc, char** argv)
             }
         }
     }
+    // --- Convert to requested uncompressed output format ---
+    if (!pngOutput && info.format != tformat)
+    {
+        auto converted = std::make_unique<ScratchImage>();
+        hr = Convert(image->GetImages(), image->GetImageCount(), image->GetMetadata(),
+                     tformat, TEX_FILTER_DEFAULT, 0.0f, *converted);
+        if (FAILED(hr))
+        {
+            std::cerr << "texconv: format conversion failed\n";
+            return 1;
+        }
+        image.swap(converted);
+        info.format = image->GetMetadata().format;
+        cimage.reset();
+    }
     cimage.reset();
 
     // --- Set alpha mode (same logic as texconv) ---
@@ -596,6 +634,26 @@ int main(int argc, char** argv)
         {
             std::cerr << "texconv: no image to write\n";
             return 1;
+        }
+        if (img->format != DXGI_FORMAT_R8G8B8A8_UNORM)
+        {
+            // The PNG writer stores RGBA8; legacy uncompressed DDS files load as
+            // B8G8R8A8_UNORM (or other formats), so convert before encoding.
+            auto converted = std::make_unique<ScratchImage>();
+            hr = Convert(image->GetImages(), image->GetImageCount(), image->GetMetadata(),
+                         DXGI_FORMAT_R8G8B8A8_UNORM, TEX_FILTER_DEFAULT, 0.0f, *converted);
+            if (FAILED(hr))
+            {
+                std::cerr << "texconv: failed to convert image for PNG output\n";
+                return 1;
+            }
+            image.swap(converted);
+            img = image->GetImage(0, 0, 0);
+            if (!img)
+            {
+                std::cerr << "texconv: no image to write\n";
+                return 1;
+            }
         }
         if (!SavePngRgba8(dest, *img))
         {
