@@ -108,6 +108,11 @@ if [ -d "$CONVERTERS_DIR" ]; then
   else
     fail "ms_converters should contain 20 convert_*.py files (found $converter_count)"
   fi
+  if [ -f "$CONVERTERS_DIR/_py2compat.py" ]; then
+    ok "ms_converters has legacy Python 2 source compatibility helper"
+  else
+    fail "missing ms_converters/_py2compat.py (legacy Python 2 Module System support)"
+  fi
 else
   fail "missing ms_converters directory: $CONVERTERS_DIR"
 fi

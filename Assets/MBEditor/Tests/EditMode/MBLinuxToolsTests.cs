@@ -111,6 +111,50 @@ public class MBLinuxToolsTests
     }
 
     [Test]
+    public void MsConverter_ConvertsLegacyPython2Sources_WithCleanStdoutAndSource()
+    {
+        ConvertersToolPath(MBTool.MsConverter);
+        Assert.IsTrue(Directory.Exists(ModuleFixturePath), $"Fixture missing: {ModuleFixturePath}");
+
+        // The synthetic fixture carries real Module System style Python 2 syntax
+        // (print statements in Flora_kinds/Ground_specs/Skyboxes/header_troops and xrange).
+        StringAssert.Contains("print \"Exporting flora data...\"",
+            File.ReadAllText(Path.Combine(ModuleFixturePath, "Flora_kinds.py")));
+        StringAssert.Contains("for i in xrange(n):",
+            File.ReadAllText(Path.Combine(ModuleFixturePath, "Flora_kinds.py")));
+        StringAssert.Contains("print \"Error with upgrade def",
+            File.ReadAllText(Path.Combine(ModuleFixturePath, "header_troops.py")));
+
+        using var temp = new MBTestTempDir();
+        string sourceDir = temp.Combine("Module_system_py2");
+        string outputDir = temp.Combine("json_py2");
+        CopyDirectory(ModuleFixturePath, sourceDir);
+
+        MBProcessResult result = MBProcessRunner.Run(
+            MBTool.MsConverter,
+            new[]
+            {
+                "--all", "--source", sourceDir, "--output", outputDir, "--json", "--quiet"
+            },
+            null,
+            120000);
+
+        Assert.IsTrue(result.Success, result.ErrorMessage);
+        // Legacy source top-level prints must not leak into the --json stdout contract.
+        Assert.IsTrue(result.StandardOutput.TrimStart().StartsWith("{"),
+            "ms_converter --json stdout is not clean JSON: " + result.StandardOutput.Substring(0, Math.Min(120, result.StandardOutput.Length)));
+        Assert.IsFalse(result.StandardOutput.Contains("Exporting flora data"));
+        Assert.AreEqual(20, Directory.GetFiles(outputDir, "*_full.json").Length);
+        StringAssert.Contains("flora_oak", File.ReadAllText(Path.Combine(outputDir, "flora_full.json")));
+        StringAssert.Contains("ground_plain", File.ReadAllText(Path.Combine(outputDir, "ground_specs_full.json")));
+        StringAssert.Contains("skybox_day", File.ReadAllText(Path.Combine(outputDir, "skyboxes_full.json")));
+        StringAssert.Contains("trp_recruit", File.ReadAllText(Path.Combine(outputDir, "troops_full.json")));
+        // Source directory stays untouched (no bytecode cache or generated JSON).
+        CollectionAssert.IsEmpty(Directory.GetDirectories(sourceDir, "__pycache__", SearchOption.AllDirectories));
+        CollectionAssert.IsEmpty(Directory.GetFiles(sourceDir, "*_full.json", SearchOption.AllDirectories));
+    }
+
+    [Test]
     public void ScoTools_UnpackRepackRoundtrip_WithResolverAndRunner()
     {
         string unpackPath = ConvertersToolPath(MBTool.MBScoUnpack);

@@ -1,9 +1,11 @@
-# 真实 Mod 回归报告（Steam Warband / Native）
+# 真实 Mod 回归报告（Steam Warband / Native，Phase 1 资产 + Phase 2 数据转换）
 
 > 环境：Deepin 25（Linux x86_64），Unity 6000.6.12f1，Wine 11（仅开发期基线对照）。
 > 游戏目录：`/home/chjlxxc/.local/share/Steam/steamapps/common/MountBlade Warband`
 > **只读使用**；未将任何游戏资源复制进仓库或提交；派生数据写入被忽略的
 > `Logs/real-mod-regression/`，回归后已清理游戏衍生副本，仅保留统计/日志/JSON 报告。
+> Phase 2 另从 TaleWorlds 官方下载 Warband Module System 1.171 到被忽略的
+> `Logs/real-mod-regression/module_system_1171/` 本地只读使用，同样未入库（见第 4 节来源/许可）。
 > 未修改用户验收记录 `Logs/acceptance/桌面GUI与物理GPU验收记录.md`。
 
 ## 1. 真实安装与桌面验收前置记录
@@ -27,7 +29,7 @@
 | `Modules/Native` | 有 `module.ini`（`module_name = Calradia`）、34 个根级 `.txt`、`SceneObj/` 537 个 `.sco`、`Resource/`（仅 Readme）、`Textures/`（仅 Readme）；**无 `Module_system/`、0 个 `.py`** |
 | `Modules/Napoleonic Wars` | 仅 6 个 WSE2 着色器/配置/缓存文件（4 个 `.fxo`、`postFX.fx`、`wse2_shaders.ini`）；无 `module.ini`、`Resource/`、`SceneObj/`、`Module_system/`，**不是可导入模块** |
 | `Modules/Viking Conquest` | 仅 5 个 WSE2 着色器文件（4 个 `.fxo`、`postFX.fx`）；同上，**不是可导入模块** |
-| 整个 `Modules/` | **没有任何真实 `module_*.py` / `Module_system`**（Steam 只安装编译后的 `.txt` 数据）；因此无法对真实模块执行 `ms_converter` 转换或 Python 2 语法测试 |
+| 整个 `Modules/` | **没有任何真实 `module_*.py` / `Module_system`**（Steam 只安装编译后的 `.txt` 数据）；Phase 1 无法直接对真实模块执行 `ms_converter`；Phase 2 已另行合法下载官方 Module System 1.171 作为数据源（见第 4 节） |
 | 全局资源 | `CommonRes/` 221 个 `.brf`；`Textures/` 1265 个 `.dds`（DXT1 1065、DXT5 184、DXT3 9、未压缩 7；约 85 个需 mip/尺寸修复）；`TexturesHD/` 等未参与导入 |
 
 审计原始记录：`Logs/real-mod-regression/unity/module_structure.json`、`dds_audit.json`。
@@ -124,7 +126,102 @@
 报告：`Logs/real-mod-regression/unity/native-import.json`。
 日志：`Logs/real-mod-regression/unity/native-import.log`。
 
-## 4. 真实场景链路（解包 / 地形 / Repack / Props 导出）
+## 4. Phase 2：真实 Module System 1.171 数据转换与完整导入
+
+执行链路：`ConfigurePaths → ConvertToJson（ms_converter 处理真实 .py）→ CreateScriptableObjects → CreateModelData/AssignMaterials/TerrainPalette → CreateModels → CreatePrefabs`。
+
+### 4.1 官方来源、版本与许可记录
+
+| 项目 | 内容 |
+|---|---|
+| 来源页 | <https://www.taleworlds.com/en/Games/Warband/Download> |
+| 下载 URL | <http://download.taleworlds.com/mb_warband_module_system_1171.zip> |
+| 下载日期 | 2026-12-27 |
+| 文件/大小 | `mb_warband_module_system_1171.zip`，1,387,976 字节 |
+| SHA-256 | `b8d5095031ed2b9df0a4020097bea06b6137022a52cd24a9d5c6b575444b16e1` |
+| 内容结构 | 129 个归档项 / 127 个文件：顶层 `Module_system 1.171/`（115 个 `.py`，含 `header_*`/`ID_*`/`module_*`/`process_*`）与 `Module_data 1.171/`（3 个 `.py`：`Flora_kinds.py`、`Ground_specs.py`、`Skyboxes.py`，另有 `.txt`/`.h`）；源码时间戳 2010–2016 |
+| 许可 | 压缩包内**没有 LICENSE/EULA/COPYING 文本**，仅 `Module_system 1.171/Readme.txt` 指向 `www.taleworlds.com/mb_module_system.html`。本次仅作本地只读测试源使用，不提交、不分发；再分发/授权合规仍由用户决定 |
+| 本地位置 | 仅存于 Git 忽略目录 `Logs/real-mod-regression/module_system_1171/`（zip 与只读解压副本），未修改 Steam 游戏目录 |
+
+### 4.2 Python 2 源码兼容诊断与修复
+
+首次直接用 Linux `ms_converter --all` 处理真实源码：**16/20 成功，4 个失败**（均因官方 1.171 源码为 Python 2）：
+
+| Converter | 源文件 | 初始失败原因 |
+|---|---|---|
+| flora | `Flora_kinds.py:184` | Python 2 `print "Exporting flora data..."`；另有 `xrange` |
+| ground_specs | `Ground_specs.py:58` | Python 2 `print ...`；`save_python_header()` 内使用 `xrange` |
+| skyboxes | `Skyboxes.py:76` | Python 2 `print "Exporting skyboxes..."` |
+| troops | `header_troops.py:260`（由 `module_troops.py` 导入） | Python 2 `print "Error with upgrade def: ..."` |
+
+- 对全部 118 个真实 `.py` 做 Python 3 语法扫描：35 个解析失败，其中转换器加载链仅上述 4 个；其余为 `process_*.py` 打包构建脚本（`ms_converter` 不执行；其中 2 个有 tab/空格混用）。如用户要直接用 Python 3 运行官方 `process_*.py`，仍需 Python 2 或另行兼容化（选项：用 Python 2 运行；或对脚本单独 2to3 + 缩进修正）。
+- 修复全部位于本项目职责内的 Linux 工具层，**不改动官方源文件**：
+  1. 新增 `Assets/MBEditor/ExternalTools/linux/ms_converters/_py2compat.py`：仅当 Python 3 解析失败时用内存中的 `lib2to3.fixes.fix_print` 翻译 Python 2 `print` 语法（TabError 时 expandtabs 重试）；为源模块注入 Python 2 内建兼容名（`xrange`/`long`/`unicode`/`basestring`/`raw_input`/`unichr`/`reduce`/`cmp`/`execfile`/`file`），并按模块提供独立 builtins，避免污染转换器自身；
+  2. `ms_converter` 预加载改用兼容加载器，并在运行转换器期间安装 `sys.meta_path` 源目录导入钩子，覆盖 `header_*`/`module_*`/`ID_*` 传递导入；预加载时重定向 stdout，防止源码顶层 `print` 污染 `--json` 输出；
+  3. `convert_skyboxes.py` 优先复用兼容预加载模块并保留兼容 exec 回退；`convert_ground_specs.py` 的 exec 回退使用同一兼容加载器；
+  4. 转换过程仍屏蔽源码写文件操作（`open` 写返回 dummy），且 `sys.dont_write_bytecode=True`；运行前后官方源码树大小/mtime 哈希一致、无 `__pycache__`/`*_full.json` 残留。
+- 修复后 Linux 原生 `ms_converter` 对真实 Module System 1.171：**20/20 成功**（合并目录 CLI 与向导使用的分目录调用均 20/20），`--json` 输出为干净 JSON。
+
+### 4.3 20 个 converter 真实数据结果（官方 Module System 1.171）
+
+测试源：`Logs/real-mod-regression/module_system_1171/extracted`（`ConfigurePaths` 递归找到 20/20 个必需源文件：17 个来自 `Module_system 1.171/`，3 个来自 `Module_data 1.171/`，`missing=[]`）。
+Windows 基线：同一源码用 Wine 11 运行仓库内原 `ms_converter.exe`（20/20 成功），归一化 Python 2 `hex(long)` 尾缀 `L` 后深度比较。
+
+| Converter | Source | Status | Count | Output | Entries | Bytes | Windows baseline |
+|---|---|---|---|---|---|---|---|
+| animations | module_animations.py | success | 670 | animations_full.json | 670 | 816,254 | 一致 |
+| factions | module_factions.py | success | - | factions_full.json | 34 | 20,263 | 一致 |
+| flora | Flora_kinds.py | success | - | flora_full.json | 82 | 97,917 | 一致 |
+| ground_specs | Ground_specs.py | success | 11 | ground_specs_full.json | 11 | 6,993 | 一致 |
+| items | module_items.py | success | - | items_full.json | 620 | 1,475,416 | 仅符号别名差 258 处 |
+| map_icons | module_map_icons.py | success | 189 | map_icons_full.json | 189 | 38,571 | 一致 |
+| meshes | module_meshes.py | success | 555 | meshes_full.json | 555 | 310,325 | 一致 |
+| music | module_music.py | success | 74 | music_full.json | 74 | 78,401 | 一致 |
+| particle_systems | module_particle_systems.py | success | - | particle_systems_full.json | 60 | 116,463 | 一致 |
+| parties | module_parties.py | success | - | parties_full.json | 240 | 272,789 | 一致 |
+| party_templates | module_party_templates.py | success | - | party_templates_full.json | 63 | 80,242 | 一致 |
+| postfx | module_postfx.py | success | 9 | postfx_full.json | 9 | 8,489 | 一致 |
+| scene_props | module_scene_props.py | success | - | scene_props_full.json | 1046 | 543,912 | 一致 |
+| scenes | module_scenes.py | success | - | scenes_full.json | 554 | 295,657 | 一致 |
+| skills | module_skills.py | success | 42 | skills_full.json | 42 | 26,087 | 一致 |
+| skins | module_skins.py | success | - | skins_full.json | 2 | 17,971 | 一致 |
+| skyboxes | Skyboxes.py | success | 14 | skyboxes_full.json | 14 | 16,146 | 一致 |
+| sounds | module_sounds.py | success | 200 | sounds_full.json | 200 | 94,081 | 一致 |
+| strings | module_strings.py | success | 3399 | strings_full.json | 3399 | 774,003 | 一致 |
+| troops | module_troops.py | success | - | troops_full.json | 1072 | 1,747,628 | 一致 |
+| **合计** | | **20/20 success** | | | **8936** | **6,837,608** | **19/20 一致；1 个已知符号别名差** |
+
+- 说明：`Count` 为转换器 stdout 报告值；`Entries` 为输出 JSON 顶层条目数；`Bytes` 为输出文件大小；Windows 基线 20/20 成功且条目数相同。
+- 归一化规则：Python 2 `hex(long)` 在所有 hex 字段（`raw_hex`、`hex`、`*_bits_only_hex`、`master_flags.hex` 等）会带尾缀 `L`，Python 3 不带；已更新 `scripts/linux/compare_ms_json.py` 统一归一化所有匹配 `^0x[0-9a-fA-F]+L$` 的字符串（仅为显示字段，C# 解码使用数值字段）。
+- 唯一剩余差异：`items_full.json` 共 258 处叶子值为重复 bit 别名的符号名差异（`itc_pike`/`itc_greatlance` 48、`itp_doesnt_cover_hair`/`itp_can_penetrate_shield` 140、`itp_fit_to_head`/`itp_offset_lance` 53、`itp_covers_head`/`itp_couchable` 17）。原因：`convert_items.py` 从 `globals()` 构建反向表，Python 2 字典遍历顺序使重复 bit 别名的覆盖顺序与 Python 3 插入顺序不同；**底层数值 flags/raw_value 完全一致**，Unity `MBItemJsonDecoder`/Item flag 解码器读取数值位解码，不影响导入功能。未模仿 Python 2 字典哈希顺序以保持确定性，此差异记录为已知显示名差异。
+- 详细机器可读结果：`Logs/real-mod-regression/unity/module-system-converters.json`（逐 converter 状态、耗时、count、entries、bytes、基线比较）。
+
+### 4.4 Unity 完整导入链路（真实 Native + 官方 Module System 1.171）
+
+通过新增入口 `MBRealModRegression.RunModuleSystemImportBatch`（无头 `-batchmode -nographics`）执行完整数据链路与模型/Prefab 生成：
+
+- `ConfigurePaths`：`ModuleSystemPath` 指向官方解压根目录（包含 `Module_system 1.171/` 与 `Module_data 1.171/` 两个子目录）；向导递归匹配 20/20 个必需文件并记录各自目录，`missingModuleFiles=[]`，`configurePathsComplete=true`，`wizardFoundConverterCount=20`。
+- `ConvertToJson`：Unity 日志逐个显示 `✓ SUCCESS: <converter> → <output>`，20/20 个 `*_full.json` 生成。
+
+| Step | Name | 结果 | 说明 |
+|---|---|---|---|
+| ImportResources | Import Resources | OK | 220 BRF 导出（`core_physics_materials.brf` 仍为唯一失败，与原工具一致） |
+| ImportTextures | Import Textures | OK | 733 DDS，未压缩格式转换正常，DDS `LogError` 0 |
+| CreateMaterials | Create Materials | OK | 633 材质 |
+| PopulateBrfData | Populate BRF Data | OK | 220 `MBBrfData` |
+| ConvertToJson | Convert Module Data → JSON | OK | 20/20 converter 成功（真实 `.py`） |
+| CreateScriptableObjects | Create ScriptableObjects | OK | 3,948 个 ScriptableObject `.asset`（`DataBase/Data` 树） |
+| CreateModelData | Create BRF DataBase | OK | 220 BRF 聚合数据库 |
+| AssignMaterials | Assign Materials | OK | `Already complete`（CreateModelData 后检查已满足） |
+| CreateTerrainPalette | Create Terrain Palette | OK | 生成 `Native_TerrainPalette.asset` |
+| CreateModels | Create Models | OK | 2,937 个模型 Prefab 创建（2,939 组，2 跳过；日志 `Model Prefabs: 2937 created, 2 skipped`） |
+| CreatePrefabs | Create Prefabs | OK | 实体 Prefab：Items 605、SceneProps 1046、Flora 82（共 1,733）+ Particle 60（位于 `DataBase/ParticleSystems`）；Flora Library 构建成功 |
+
+- 总耗时 **786.31s**；报告摘要：`jsonFileCount=20`、`scriptableObjectAssetCount=3948`、`entityPrefabCount=1733`、`modelPrefabCount=2937`、`brfFoldersWithDataJson=220`、`materialCount=633`、`meshObjCount=8011`、`brfAssetCount=220`、`logErrors=1`（仅非法 `core_physics_materials.brf`，与 Wine 原工具一致）、`logWarnings=1555`（既有 Unity FBX 无 normals 重算等导入警告为主）、`unsupportedDdsErrors=0`、`unityUnsupportedDdsErrors=0`、`passed=true`。
+- 清理：回归结束自动删除派生 `Assets/MBModules/Native` 与相关 `.meta`，`Assets/MBModules` 目录清空移除，恢复 `MBEditorSettings.MbPath`；未写入 Steam 游戏目录。
+- 报告：`Logs/real-mod-regression/unity/module-system-import.json`；完整日志：`Logs/real-mod-regression/unity/module-system-import.log`。
+
+## 5. 真实场景链路（解包 / 地形 / Repack / Props 导出）
 
 通过 `MBRealModRegression.RunSceneBatch` 对 4 个真实 Native 场景执行：
 
@@ -143,7 +240,7 @@
 - 报告：`Logs/real-mod-regression/unity/scene-pipeline.json`；漂移统计：
   `Logs/real-mod-regression/unity/terrain_drift.json`。
 
-## 5. 真实高度图上的 Erosion / Tint Compute 数据级验证
+## 6. 真实高度图上的 Erosion / Tint Compute 数据级验证
 
 通过 `MBRealModRegression.RunComputeBatch` 在 Xvfb + Mesa llvmpipe（`-force-glcore`，非
 `-nographics`，OpenGLCore / llvmpipe LLVM 17.0.6，compute=true）执行，使用真实
@@ -163,7 +260,7 @@
 - 报告：`Logs/real-mod-regression/unity/compute.json`；日志：
   `Logs/real-mod-regression/unity/compute-batch.log`。
 
-## 6. 修复清单与新增测试
+## 7. 修复清单与新增测试
 
 代码修复（均在工作树本地提交，未 push）：
 
@@ -179,6 +276,16 @@
    （默认 true，行为不变），支持无 `Module_system` 的真实模块仅执行资产阶段。
 6. 新增 `Assets/MBEditor/Tools/Diagnostics/MBRealModRegression.cs`（环境变量驱动的真实
    模块/场景/compute 回归入口，不依赖游戏资源入库）与对应文档。
+7. Phase 2 新增 `Assets/MBEditor/ExternalTools/linux/ms_converters/_py2compat.py`（及 `.meta`）：
+   在不改写官方源码的前提下内存翻译真实 Python 2 `print` 语法、注入 Python 2 内建兼容名、
+   提供源目录 meta_path 导入钩子与兼容 exec 加载器；`ms_converter` 预加载接入并抑制源码
+   顶层 stdout 泄漏；`convert_skyboxes.py`/`convert_ground_specs.py` 复用/回退同一加载器。
+8. Phase 2 更新 `MBRealModRegression`：新增 `RunModuleSystemImportBatch`，通过
+   `UMB_REAL_MODULE_SYSTEM` 设置 `ModuleSystemPath` 并执行完整数据转换与模型/Prefab 链路，
+   输出 `module-system-import.json` 后清理派生模块资产。
+9. Phase 2 更新检查脚本：`compare_ms_json.py` 归一化所有 Python 2 hex long 的 `L` 尾缀；
+   `check_release.py` 与 `setup-tools.sh` 检查 `_py2compat.py` 存在；
+   `smoke_tools.sh` 显式断言 fixture 含 Python 2 `print` 探针并检查 `__pycache__` 不残留。
 
 新增测试/fixture：
 
@@ -188,14 +295,19 @@
 - `MBLinuxTerrainGeneratorTests`：+`CompareTerrainScript_UsesNumericToleranceForHeightmap`；
 - `tests/linux/fixtures/dds/`：+`uncompressed_bgra8.dds`、`uncompressed_l16.dds` 与
   对应 Wine 基线；
-- `smoke_tools.sh`：增加未压缩 BGRA8 修复/PNG、L16→BGRA8 转换、地形容差自检。
+- `smoke_tools.sh`：增加未压缩 BGRA8 修复/PNG、L16→BGRA8 转换、地形容差自检；
+  Phase 2 增加 Python 2 源码探针断言与转换后无 `__pycache__`/源文件污染检查；
+- `MBLinuxToolsTests`：+ `MsConverter_ConvertsLegacyPython2Sources_WithCleanStdoutAndSource`；
+  `tests/linux/fixtures/Module_system/{Flora_kinds,Ground_specs,Skyboxes,header_troops}.py`
+  加入真实 Module System 风格的 Python 2 `print`/`xrange` 探针（数据输出不变，仍与
+  Windows 基线逐字段匹配；`smoke_tools.sh` 自动覆盖 20 个转换器）。
 
-## 7. 验证命令与结果
+## 8. 验证命令与结果
 
-- `bash scripts/linux/smoke_tools.sh`：PASS（SCO、ms_converter、texconv 新增未压缩用例、
-  brf_sync、TerrainGenerator、地形容差自检）。
-- `bash scripts/linux/verify.sh`：PASS（release checks 11 项、smoke、编译 0 error、
-  EditMode **72/72**：既有 67 + 新增 5）。
+- `bash scripts/linux/smoke_tools.sh`：PASS（SCO、ms_converter 20/20 真实 Python 2 风格
+  fixture 转换并与 Windows 基线匹配、texconv 未压缩用例、brf_sync、TerrainGenerator、地形容差自检）。
+- `bash scripts/linux/verify.sh`：PASS（release checks 11 项 + 新增 `_py2compat.py` 检查、smoke、
+  编译 0 error、EditMode **73/73**：既有 67 + 前序真实回归 5 + Phase 2 新增 1）。
 - `bash scripts/linux/verify_gpu.sh`：PASS（20 项检查全绿：10 个内置 shader 编译 +
   `HatchlingErosion` 合成 Dispatch + `TintComposite` 合成 Dispatch，OpenGLCore / llvmpipe）。
 - 真实回归重跑命令（示例，需本地合法游戏目录）：
@@ -209,21 +321,31 @@
   UMB_REAL_WORK_DIR="<Logs/real-mod-regression/unity>" \
     xvfb-run -a -s "-screen 0 1280x1024x24" Unity -batchmode -force-glcore -projectPath . \
     -executeMethod MBRealModRegression.RunComputeBatch
+  # Phase 2：真实 Native 资产 + 官方 Module System 1.171 数据完整导入
+  UMB_REAL_WARBAND_ROOT="<Warband>" UMB_REAL_WORK_DIR="<Logs/real-mod-regression/unity>" \
+    UMB_REAL_MODULE_SYSTEM="<官方 Module System 1.171 解压根目录>" UMB_REAL_MODULE=Native \
+    Unity -batchmode -nographics -projectPath . \
+    -executeMethod MBRealModRegression.RunModuleSystemImportBatch
   ```
 - 日志/结果路径：
   - 无头验证：`Logs/linux-release.log`、`Logs/linux-smoke.log`、`Logs/linux-compile.log`、
     `Logs/linux-tests.log`、`TestResults/editmode.xml`
   - GPU：`Logs/gpu-verification.json`、`Logs/linux-gpu.log`
-  - 真实回归：`Logs/real-mod-regression/unity/{native-import,scene-pipeline,compute,terrain_drift,module_structure,dds_audit}.json`
+  - 真实回归 Phase 1/场景/GPU：`Logs/real-mod-regression/unity/{native-import,scene-pipeline,compute,terrain_drift,module_structure,dds_audit}.json`
     与对应 `*.log`；探针汇总 `terrain_probe_summary.json`、`dds_uncompressed_matrix_summary.json`
     （均位于 `Logs/real-mod-regression/unity/`；游戏衍生的解包/高度图/纹理副本已清理）
+  - 真实回归 Phase 2：`Logs/real-mod-regression/unity/module-system-import.json`、
+    `module-system-import.log`、`module-system-converters.json`（20 个 converter 真实结果与
+    Windows 基线比较）；下载的官方 Module System 1.171 压缩包与只读解压副本保留在忽略目录
+    `Logs/real-mod-regression/module_system_1171/`（不入库）
 
-## 8. 未覆盖项、已知差异与桌面补验路径
+## 9. 未覆盖项、已知差异与桌面补验路径
 
-1. **真实 `Module_system` 缺失**：Native 只有编译后的 `.txt`，无法执行
-   `ConfigurePaths → ConvertToJson → ScriptableObjects → Prefab`；NW/VC 仅为 WSE2 着色器目录，
-   无法作为模块导入。真实 `.py` 为 0，`ms_converter` 真实数据转换与 Python 2 语法问题仍只在
-   合成 20/20 样本上验证。需要用户提供合法 `Module_system` 后再补跑向导 Phase 2。
+1. **Steam Native 仍无 `Module_system`；Phase 2 使用官方 1.171 源码**：已下载 TaleWorlds
+   官方 Module System 1.171 并在本地只读验证真实 `.py` 转换与完整导入（第 4 节）；
+   NW/VC 仍仅为 WSE2 着色器目录，不可导入。官方压缩包内无明确 LICENSE/EULA 文本；本次未入库、
+   未分发。若发布物需要附带 Module System 源码，或需要在 Python 3 下直接运行官方
+   `process_*.py` 打包脚本（2 个还存在 tab/空格混用），授权与兼容方案待用户决策。
 2. **桌面交互与真实地形视觉预览**：Unity 窗口点击/对话框/文件夹选择器、重启持久化、
    真实场景在桌面 GPU 下的 Erosion/Tint 预览与截图仍未完成（用户验收记录第 6 步 PARTIAL）；
    已更新 `docs/linux/desktop-gui-acceptance.md` 的补验清单。
@@ -233,16 +355,22 @@
 4. **非方形高度图 compute API**：`TerrainErosionProcessor.ProcessHeightmap` 仅支持方形数组，
    真实非方形场景未做 compute（生产 Unity Terrain 路径为方形）。
 5. **许可证/授权决策仍为用户事项**（未替用户决定）：`TerrainGenerator` 上游无 LICENSE、
-   `brf_sync` GPL-2.0 与 vcglib GPL-3.0 兼容性、`ms_converter` 恢复代码授权；详见
-   `Assets/MBEditor/ExternalTools/linux/PROVENANCE.md`。
+   `brf_sync` GPL-2.0 与 vcglib GPL-3.0 兼容性、`ms_converter` 恢复代码授权；Phase 2 使用的
+   TaleWorlds Module System 1.171 压缩包内无明确许可文本，本次仅本地只读使用且未入库；
+   详见 `Assets/MBEditor/ExternalTools/linux/PROVENANCE.md`。
+6. **Phase 2 已知显示差异**：真实 `items_full.json` 与 Windows 基线存在 258 处重复 bit 别名的
+   符号名差异（`itc_pike`/`itc_greatlance` 等 4 组；底层数值 flags 完全相同，受 Python 2 字典
+   遍历顺序影响，Unity 解码读取数值位）；各 JSON 中 Python 2 `hex(long)` 尾缀 `L` 已统一归一化
+   比较。详见 4.3。
 
-## 9. 桌面补验路径（简明）
+## 10. 桌面补验路径（简明）
 
 1. 启动桌面 Unity（非 `-nographics`），打开工程，执行
    `MBToolset → Diagnostics → Run GPU / Shader Verification`，确认全绿并保存
    `Logs/gpu-verification.json`。
 2. 按更新后的 `docs/linux/desktop-gui-acceptance.md`：对真实 Warband 目录执行 Native
-   导入（无 `Module_system` 时只能到资产阶段；Phase 2 需另提供合法 Module_system），
+   导入（Steam 无 `Module_system` 时仅资产阶段；完整 Phase 2 需另行准备合法的本地
+   Module System 1.171 源码目录并在 GUI 中选择/配置，无头完整链路已由第 4 节驱动验证），
    并在真实场景的 Erosion/Tint tab 触发一次预览与截图。
 3. 按 `docs/linux/windows-regression-checklist.md` 在 Windows 真机复核 6 个原 `.exe` 与真实
    模块导入/场景链路；把结果补充到发布验收记录（不要修改既有用户验收记录文件）。

@@ -24,9 +24,15 @@
   - 入口 `ms_converter.pyc` 为 Python 2.7 字节码，使用 uncompyle6 反编译以确认 CLI 行为与结果 JSON 字段，再用 Python 3 重写为 `ms_converter`。
 - 许可证/授权：`ms_converter.exe` 由 UnityMBToolset 上游仓库随工程一并分发，仓库内未附带独立的 converter 许可证文件；本目录内容是该仓库内置工具的源码恢复与 Python 3 适配，未从外部引入第三方代码。如上游作者另有许可证声明，以该声明为准。
 - Python 2 → 3 移植方式：对 20 个脚本执行 `lib2to3` 机械转换并修正 `ensure_unicode_recursive` 的字节/字符串分支（Python 3 中 `str` 不再有 `.decode()`）；转换逻辑、字段与排序保持原样。
+- 真实 Python 2 Module System 源兼容（Phase 2）：新增 `ms_converters/_py2compat.py`。官方 TaleWorlds Module System 1.171 的模块源码仍是 Python 2（`print` 语句、`xrange` 等），因此 `ms_converter` 预加载与转换器 exec 回退使用该兼容层：
+  - 仅当 Python 3 解析失败时在内存用 `lib2to3.fixes.fix_print` 翻译 `print` 语法（不改写磁盘源文件）；
+  - 为源模块注入 Python 2 内建兼容名（`xrange`/`long`/`unicode`/`basestring`/`raw_input`/`unichr`/`reduce`/`cmp`/`execfile`/`file`），并通过源目录 `sys.meta_path` 导入钩子覆盖传递导入；
+  - 预加载阶段重定向 stdout，保证 `--json` 标准输出不被源码顶层 `print` 污染；源码写文件仍被屏蔽且不生成 `__pycache__`。
+  - 该兼容层同样适用于仓库内合成 fixture（已加入 Python 2 `print`/`xrange` 探针，见 `scripts/linux/smoke_tools.sh`）。
 - CLI 兼容性：
   - 支持 `--list/-l [--json]`、`--converter/-c`、`--all/-a`、`--source/-s`、`--output/-o`、`--filename/-f`、`--json`、`--quiet/-q`，退出码与 `docs/cli_api.md` 一致；
-  - 与 Windows 基线对照：合成 Module_system 上 20/20 converter 成功，输出 JSON 深度比较一致（唯一已知差异：`flora_full.json` 的 `flags.raw_hex` 在 Python 2 中带 long 后缀 `L`，Python 3 不带；该字段未被 C# `MBFloraJsonDecoder` 读取）；
+  - 与 Windows 基线对照（合成 Module_system）：20/20 converter 成功，输出 JSON 深度比较一致（`compare_ms_json.py` 归一化 Python 2 `hex(long)` 的尾缀 `L`；其余字段一致）；
+  - 真实官方 Module System 1.171 对照（`docs/linux/real-mod-regression.md` 第 4 节）：Linux 原生与 Wine Windows exe 均 20/20 成功；归一化所有 hex 字段的 `L` 尾缀后 19/20 个输出 JSON 完全一致。剩余 `items_full.json` 258 处叶子差异仅为重复 bit 别名的符号显示名（`itc_pike`/`itc_greatlance`、`itp_doesnt_cover_hair`/`itp_can_penetrate_shield`、`itp_fit_to_head`/`itp_offset_lance`、`itp_covers_head`/`itp_couchable`），源于 Python 2 `globals()` 字典遍历顺序与 Python 3 插入顺序不同，数值 flags/raw_value 完全一致；未伪造 Python 2 哈希顺序；
   - 改进：不再向用户 Module_system 目录临时复制/删除 converter 脚本；单个 converter 失败不会中断 `--all`。
 
 ## texconv（UMB-L13）
@@ -139,3 +145,15 @@
   → `MBProcessRunner`；调用点包括 `MBSceneImporter.cs:768`、`MBSceneDataManager.cs:955`、
   `MBRegenerationHelper.cs:904`。Windows 路径解析仍返回原
   `TerrainGenerator/TerrainGenerator.exe`，原 exe 未改动。
+
+## 外部回归测试源（不入库）
+
+以下内容仅用于本地真实回归，存放于 Git 忽略目录 `Logs/real-mod-regression/`，**不随仓库分发**：
+
+- **Warband Module System 1.171**（Phase 2 数据转换测试源）
+  - 来源页：<https://www.taleworlds.com/en/Games/Warband/Download>
+  - 下载 URL：<http://download.taleworlds.com/mb_warband_module_system_1171.zip>（2026-12-27 下载）
+  - 大小/SHA-256：1,387,976 字节；`b8d5095031ed2b9df0a4020097bea06b6137022a52cd24a9d5c6b575444b16e1`
+  - 内容：129 个归档项 / 127 个文件，`Module_system 1.171/`（115 个 `.py`）与 `Module_data 1.171/`（3 个 `.py`）
+  - 许可：压缩包内无 LICENSE/EULA/COPYING 文本，仅 `Readme.txt` 指向 `www.taleworlds.com/mb_module_system.html`；再分发/授权合规由用户决定
+- Steam Warband 游戏安装目录（`MountBlade Warband`）：只读使用，未复制游戏资产进仓库；回归生成的 Unity 派生资产在批次结束后自动清理。

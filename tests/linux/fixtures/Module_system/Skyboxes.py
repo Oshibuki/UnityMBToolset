@@ -5,3 +5,7 @@ skyboxes = [
     ("skybox_night", 0x00000002 | 0x10000000, 0.0, 30.0, 0.0, 0,
         (0.2, 0.2, 0.3), (0.05, 0.05, 0.1), (0.01, 0.01, 0.02), (50.0, 0xFF000000)),
 ]
+
+# Legacy Python 2 syntax/features (matching real TaleWorlds Module System files).
+print "Exporting skyboxes..."
+print "Finished."

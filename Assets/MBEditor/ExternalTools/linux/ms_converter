@@ -71,6 +71,12 @@ def _get_converter_dir():
     return os.path.join(_script_dir(), 'ms_converters')
 
 
+_CONVERTER_DIR = _get_converter_dir()
+if _CONVERTER_DIR not in sys.path:
+    sys.path.insert(0, _CONVERTER_DIR)
+import _py2compat
+
+
 class _DummyFile(object):
     def write(self, s):
         return None
@@ -117,16 +123,19 @@ def _preload_source_modules(possible_sources, source_path):
         return original_open(name, mode, *args, **kwargs)
 
     builtins.open = _safe_open
+    old_stdout = sys.stdout
+    sys.stdout = io.StringIO()
     try:
         canonical_name = _module_name_for(possible_sources[0])
-        _load_module_from_path(canonical_name, source_path)
+        _py2compat.load_module_from_path(canonical_name, source_path)
         for src in possible_sources[1:]:
             alt_name = _module_name_for(src)
             try:
-                _load_module_from_path(alt_name, source_path)
+                _py2compat.load_module_from_path(alt_name, source_path)
             except Exception:
                 pass
     finally:
+        sys.stdout = old_stdout
         builtins.open = original_open
 
 
@@ -168,6 +177,7 @@ def run_converter(name, source_dir, output_dir, custom_filename=None):
     old_path = sys.path[:]
     old_argv = sys.argv[:]
     loaded_modules = []
+    source_finder = None
     try:
         os.chdir(source_dir)
         if source_dir not in sys.path:
@@ -176,6 +186,7 @@ def run_converter(name, source_dir, output_dir, custom_filename=None):
             sys.path.insert(0, converter_dir)
         sys.argv = [script_path]
 
+        source_finder = _py2compat.install_source_dir_hook(source_dir)
         _preload_source_modules(possible_sources, source_path)
 
         sys.modules.pop(script_name, None)
@@ -227,6 +238,7 @@ def run_converter(name, source_dir, output_dir, custom_filename=None):
         result['error'] = str(e)
         result['traceback'] = traceback.format_exc()
     finally:
+        _py2compat.remove_source_dir_hook(source_finder)
         os.chdir(old_cwd)
         sys.path = old_path
         sys.argv = old_argv

@@ -189,12 +189,19 @@ def import_ground_specs():
         except ImportError:
             pass
 
-        # Approach 3: execfile fallback
+        # Approach 3: Python 2 compatible exec fallback
+        try:
+            from _py2compat import exec_source_file
+        except ImportError:
+            exec_source_file = None
         for candidate in ['Ground_specs.py', 'module_ground_specs.py']:
             if os.path.exists(candidate):
                 try:
                     namespace = {}
-                    exec(compile(open(candidate, "rb").read(), candidate, 'exec'), namespace)
+                    if exec_source_file is not None:
+                        exec_source_file(candidate, namespace)
+                    else:
+                        exec(compile(open(candidate, "rb").read(), candidate, 'exec'), namespace)
                     if 'ground_specs' in namespace:
                         return namespace['ground_specs']
                 except Exception as e:

@@ -150,6 +150,7 @@ REQUIRED_FILES = [
     "docs/linux/ci.md",
     "docs/linux/iteration-5-verification.md",
     "Assets/MBEditor/ExternalTools/linux/PROVENANCE.md",
+    "Assets/MBEditor/ExternalTools/linux/ms_converters/_py2compat.py",
     "tests/linux/fixtures/module_e2e/module.ini",
 ]
 for path in REQUIRED_FILES:

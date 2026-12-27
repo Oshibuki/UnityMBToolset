@@ -108,8 +108,12 @@ if data != sorted(expected):
     sys.exit(1)
 PY
 
+# The fixture intentionally carries legacy Python 2 syntax (print statements,
+# xrange) like the real TaleWorlds Module System sources.
+grep -q '^print "' "$FIXTURES/Module_system/Flora_kinds.py"   || fail "Module_system fixture lost its legacy Python 2 print probe"
+
 cp -r "$FIXTURES/Module_system" "$TMP_ROOT/Module_system"
-step "ms_converter: --all on synthetic Module_system"
+step "ms_converter: --all on synthetic Module_system (legacy Python 2 sources)"
 "$TOOLS_DIR/ms_converter" --all --source "$TMP_ROOT/Module_system" \
   --output "$TMP_ROOT/json" --json --quiet > "$TMP_ROOT/convert_result.json" 2> "$TMP_ROOT/convert.err" \
   || fail "ms_converter --all failed (exit nonzero)
@@ -131,7 +135,7 @@ PY
 python3 "$COMPARE_SCRIPT" "$FIXTURES/ms_converter_baseline" "$TMP_ROOT/json" || fail "JSON baseline comparison failed"
 
 # Source module directory must stay clean (no converter scripts or generated json left behind).
-if find "$TMP_ROOT/Module_system" -maxdepth 1 \( -name 'convert_*.py' -o -name '*_full.json' \) | grep -q .; then
+if find "$TMP_ROOT/Module_system" -maxdepth 1 \( -name 'convert_*.py' -o -name '*_full.json' -o -name '__pycache__' \) | grep -q .; then
   fail "ms_converter modified the source Module_system directory"
 fi
 
@@ -144,7 +148,7 @@ cp "$FIXTURES/Module_system/module_skills.py" "$TMP_ROOT/Module_system/custom_sk
 [ -f "$TMP_ROOT/single_json/skills_full.json" ] || fail "custom --filename run did not produce skills_full.json"
 cmp -s "$TMP_ROOT/single_json/skills_full.json" "$TMP_ROOT/json/skills_full.json" \
   || fail "custom --filename output differs from --all skills output"
-step "ms_converter: PASS (20/20 success, JSON matches Windows baseline)"
+step "ms_converter: PASS (20/20 success on legacy Python 2 sources, JSON matches Windows baseline)"
 
 # ---------------------------------------------------------------------------
 # 3) texconv: DDS mip fix, dimension fix, BC1/BC2/BC3 -> PNG (UMB-L13)

@@ -250,6 +250,221 @@ public static class MBRealModRegression
         return passed;
     }
 
+    public static void RunModuleSystemImportBatch()
+    {
+        int exitCode = 0;
+        try
+        {
+            exitCode = RunModuleSystemImport() ? 0 : 1;
+        }
+        catch (Exception ex)
+        {
+            UnityEngine.Debug.LogError("[MBRealModRegression] Module system import batch failed: " + ex);
+            exitCode = 1;
+        }
+        if (Application.isBatchMode)
+            EditorApplication.Exit(exitCode);
+    }
+
+    private static int CountFiles(string directory, string pattern)
+    {
+        if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+            return 0;
+        return Directory.GetFiles(directory, pattern, SearchOption.AllDirectories).Length;
+    }
+
+    // ---------------------------------------------------------------------
+    // Batch 1b: full wizard import with a real Module System (Phase 2)
+    //   ConfigurePaths -> ConvertToJson -> ScriptableObjects -> Models/Prefabs
+    // ---------------------------------------------------------------------
+    private static bool RunModuleSystemImport()
+    {
+        string root = RequiredEnv("UMB_REAL_WARBAND_ROOT");
+        string workDir = RequiredEnv("UMB_REAL_WORK_DIR");
+        string moduleSystemPath = RequiredEnv("UMB_REAL_MODULE_SYSTEM");
+        string moduleId = OptionalEnv("UMB_REAL_MODULE", "Native");
+        string reportPath = Path.Combine(workDir, "module-system-import.json");
+
+        if (!Directory.Exists(Path.Combine(root, "Modules", moduleId)))
+            throw new DirectoryNotFoundException("Module not found: " + Path.Combine(root, "Modules", moduleId));
+        if (!Directory.Exists(moduleSystemPath))
+            throw new DirectoryNotFoundException("Module System path not found: " + moduleSystemPath);
+
+        var expectedConverters = MBDataJsonImporter.ConverterConfigs;
+        var missingModuleFiles = expectedConverters
+            .Where(c => MBFileSystemUtil.GetFilesCaseInsensitive(
+                moduleSystemPath, c.RequiredModuleFile, SearchOption.AllDirectories).Length == 0)
+            .Select(c => c.RequiredModuleFile)
+            .ToList();
+
+        MBEditorSettings settings = MBEditorManager.MbEditorSettings;
+        string projectRoot = MBPathHelpers.UnityProjectFolderPath();
+        string modAssetDir = Path.Combine(projectRoot, MBPathHelpers.ModPath(moduleId));
+        if (Directory.Exists(modAssetDir) || File.Exists(modAssetDir + ".meta") ||
+            File.Exists(Path.Combine(projectRoot, MBPathHelpers.ModAssetPath(moduleId))))
+        {
+            throw new InvalidOperationException(
+                "Existing Unity module assets found at " + modAssetDir + "; refusing to overwrite.");
+        }
+
+        var totalErrors = 0;
+        var totalWarnings = 0;
+        var errors = new List<string>();
+        var warnings = new List<string>();
+        var unsupportedDdsErrors = 0;
+        var unityUnsupportedDdsErrors = 0;
+        Application.LogCallback logHandler = (condition, stackTrace, type) =>
+        {
+            if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
+            {
+                totalErrors++;
+                if (errors.Count < 120) errors.Add(condition);
+                if (condition.IndexOf("Unsupported DDS format", StringComparison.OrdinalIgnoreCase) >= 0)
+                    unsupportedDdsErrors++;
+                if (condition.IndexOf("Unknown format", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    (condition.IndexOf("Unsupported ", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                     condition.IndexOf(".dds file.", StringComparison.OrdinalIgnoreCase) >= 0))
+                    unityUnsupportedDdsErrors++;
+            }
+            else if (type == LogType.Warning)
+            {
+                totalWarnings++;
+                if (warnings.Count < 120) warnings.Add(condition);
+            }
+        };
+
+        string originalMbPath = settings != null ? settings.MbPath : null;
+        var report = new Dictionary<string, object>();
+        bool passed = false;
+        try
+        {
+            if (missingModuleFiles.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "Missing Module System source files under " + moduleSystemPath + ": " +
+                    string.Join(", ", missingModuleFiles));
+            }
+
+            if (settings == null)
+                throw new InvalidOperationException("MBEditorSettings asset is missing.");
+            settings.SetMbPath(root);
+
+            MBEditorUtility.CreateEditorModuleData(moduleId);
+            MBModule module = AssetDatabase.LoadAssetAtPath<MBModule>(MBPathHelpers.ModAssetPath(moduleId));
+            if (module == null)
+                throw new InvalidOperationException("Failed to create/load module asset: " + moduleId);
+
+            module.ModuleSystemPath = moduleSystemPath;
+            EditorUtility.SetDirty(module);
+            AssetDatabase.SaveAssets();
+
+            Application.logMessageReceived += logHandler;
+            var sw = Stopwatch.StartNew();
+            var wizard = new MBModuleImportWizard();
+            MBImportAutomationResult result = wizard.RunAutomatedImport(
+                module, includeModelPipeline: true, includePrefabs: true, includeDataConversion: true);
+            sw.Stop();
+
+            string jsonAbs = Path.Combine(projectRoot, MBPathHelpers.ModDataBaseJsonDirectoryPath(moduleId));
+            string dataAbs = Path.Combine(projectRoot, MBPathHelpers.ModDataBaseDirectoryPath(moduleId));
+            string prefabsAbs = Path.Combine(projectRoot, MBPathHelpers.ModPrefabsPath(moduleId));
+            string resourceAbs = Path.Combine(projectRoot, MBPathHelpers.ModResourcePath(moduleId));
+
+            int jsonFiles = CountFiles(jsonAbs, "*_full.json");
+            int scriptableAssets = CountFiles(dataAbs, "*.asset");
+            int entityPrefabs = CountFiles(prefabsAbs, "*.prefab");
+            int modelPrefabs = CountFiles(resourceAbs, "*.prefab");
+            int brfFolders = Directory.Exists(resourceAbs)
+                ? Directory.GetDirectories(resourceAbs)
+                    .Count(d => File.Exists(Path.Combine(d, "data.json")))
+                : 0;
+            int materialCount = CountFiles(resourceAbs, "*.mat");
+            int meshObjCount = CountFiles(resourceAbs, "*.obj");
+            int brfAssetCount = CountFiles(resourceAbs, "*.asset");
+
+            var steps = result.Steps.Select(s => new Dictionary<string, object>
+            {
+                ["step"] = s.Step.ToString(),
+                ["name"] = s.Name,
+                ["success"] = s.Success,
+                ["message"] = s.Message
+            }).ToList();
+            bool stepsOk = result.Success && result.Steps.Count == 11 &&
+                           result.Steps.All(s => s.Success);
+            bool configurePathsOk = MBDataJsonImporter.ConverterConfigs.All(c => c.IsFound);
+
+            var converterReports = MBDataJsonImporter.ConverterConfigs.Select(c => new Dictionary<string, object>
+            {
+                ["converter"] = c.ConverterFileName,
+                ["requiredModuleFile"] = c.RequiredModuleFile,
+                ["outputJsonName"] = c.OutputJsonName,
+                ["found"] = c.IsFound,
+                ["manualPath"] = c.ManualPath ?? ""
+            }).ToList();
+
+            report["module"] = moduleId;
+            report["warbandRoot"] = root;
+            report["moduleSystemPath"] = moduleSystemPath;
+            report["moduleSystemPresentInGameModule"] = Directory.Exists(
+                Path.Combine(root, "Modules", moduleId, "Module_system"));
+            report["configurePathsComplete"] = configurePathsOk;
+            report["expectedConverterCount"] = expectedConverters.Count;
+            report["wizardFoundConverterCount"] = MBDataJsonImporter.ConverterConfigs.Count(c => c.IsFound);
+            report["missingModuleFiles"] = missingModuleFiles;
+            report["converters"] = converterReports;
+            report["durationSeconds"] = Math.Round(sw.Elapsed.TotalSeconds, 2);
+            report["steps"] = steps;
+            report["importResultSuccess"] = result.Success;
+            report["importResultError"] = result.Error ?? "";
+            report["jsonFileCount"] = jsonFiles;
+            report["scriptableObjectAssetCount"] = scriptableAssets;
+            report["entityPrefabCount"] = entityPrefabs;
+            report["modelPrefabCount"] = modelPrefabs;
+            report["brfFoldersWithDataJson"] = brfFolders;
+            report["materialCount"] = materialCount;
+            report["meshObjCount"] = meshObjCount;
+            report["brfAssetCount"] = brfAssetCount;
+            report["logErrors"] = totalErrors;
+            report["logWarnings"] = totalWarnings;
+            report["unsupportedDdsErrors"] = unsupportedDdsErrors;
+            report["unityUnsupportedDdsErrors"] = unityUnsupportedDdsErrors;
+            report["errorSamples"] = errors;
+            report["warningSamples"] = warnings;
+
+            passed = stepsOk && configurePathsOk && jsonFiles == expectedConverters.Count &&
+                     scriptableAssets > 0 && entityPrefabs > 0 && modelPrefabs > 0 &&
+                     brfFolders >= 200 && unsupportedDdsErrors == 0 && unityUnsupportedDdsErrors == 0;
+        }
+        finally
+        {
+            Application.logMessageReceived -= logHandler;
+            if (settings != null)
+                settings.SetMbPath(originalMbPath);
+
+            try
+            {
+                if (Directory.Exists(modAssetDir))
+                    Directory.Delete(modAssetDir, true);
+                if (File.Exists(modAssetDir + ".meta"))
+                    File.Delete(modAssetDir + ".meta");
+                string modulesDir = Path.Combine(projectRoot, MBPathHelpers.MBModulesFolder);
+                if (Directory.Exists(modulesDir) && Directory.GetFileSystemEntries(modulesDir).Length == 0)
+                    Directory.Delete(modulesDir);
+                if (File.Exists(modulesDir + ".meta"))
+                    File.Delete(modulesDir + ".meta");
+                AssetDatabase.Refresh();
+            }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogWarning("[MBRealModRegression] Cleanup warning: " + ex.Message);
+            }
+        }
+
+        report["passed"] = passed;
+        WriteReport(reportPath, report);
+        return passed;
+    }
+
     // ---------------------------------------------------------------------
     // Batch 2: real scene unpack / terrain hash / repack / props export
     // ---------------------------------------------------------------------

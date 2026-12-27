@@ -284,8 +284,16 @@ def import_skyboxes():
     """
     import os
 
-    # Approach 1: Direct import (will trigger print + file write side effects)
-    # We prefer execfile with a controlled namespace instead.
+    # Prefer a module already loaded through ms_converter's Python 2 compatibility preload.
+    for module_name in ('Skyboxes', 'module_skyboxes', 'skyboxes'):
+        module = sys.modules.get(module_name)
+        if module is not None and hasattr(module, 'skyboxes'):
+            return module.skyboxes
+
+    try:
+        from _py2compat import exec_source_file
+    except ImportError:
+        exec_source_file = None
 
     for candidate in ['Skyboxes.py', 'module_skyboxes.py']:
         if os.path.exists(candidate):
@@ -308,7 +316,10 @@ def import_skyboxes():
                 builtins.open = safe_open
 
                 namespace = {}
-                exec(compile(open(candidate, "rb").read(), candidate, 'exec'), namespace)
+                if exec_source_file is not None:
+                    exec_source_file(candidate, namespace)
+                else:
+                    exec(compile(open(candidate, "rb").read(), candidate, 'exec'), namespace)
 
                 builtins.open = original_open
 

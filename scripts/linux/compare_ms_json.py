@@ -3,22 +3,26 @@
 
 Usage: compare_ms_json.py <baseline_dir> <actual_dir>
 
-Known, explainable Python 2 -> 3 difference: flora_full.json flags.raw_hex was
-produced by Python 2 hex(long) and carries a trailing 'L'; Python 3 hex() does
-not. That field is not consumed by MBFloraJsonDecoder, so the comparator
-normalizes only that suffix and reports it.
+Known, explainable Python 2 -> 3 difference: hex(long) in Python 2 carries a
+trailing 'L' (e.g. flora flags.raw_hex, items capabilities.hex, animation /
+party / scene-prop flag hex fields); Python 3 hex() does not. Those fields are
+display-only, so the comparator normalizes hex strings ending in 'L' anywhere
+in the document and reports the count.
 """
 import glob
 import json
 import os
+import re
 import sys
+
+_LONG_HEX = re.compile(r'^0x[0-9a-fA-F]+L$')
 
 
 def normalize(obj, path=()):
     if isinstance(obj, dict):
         out = {}
         for k, v in obj.items():
-            if k == 'raw_hex' and isinstance(v, str) and v.startswith('0x') and v.endswith('L'):
+            if isinstance(v, str) and _LONG_HEX.match(v):
                 out[k] = v[:-1]
                 normalized.append((path, k, v, v[:-1]))
             else:
@@ -60,7 +64,7 @@ def main():
 
     if normalized:
         first_path = '.'.join(str(x) for x in normalized[0][0]) + '.' + normalized[0][1]
-        print('[compare] NOTE: normalized %d Python 2 long-hex value(s) (raw_hex trailing L), e.g. %s'
+        print('[compare] NOTE: normalized %d Python 2 long-hex value(s) (trailing L), e.g. %s'
               % (len(normalized), first_path))
 
     if failed:
