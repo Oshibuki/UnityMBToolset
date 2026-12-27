@@ -1,0 +1,70 @@
+[
+  {
+    "index": 0, 
+    "resource_name": "res_sword", 
+    "uniform_scale": 1.0, 
+    "is_aliased": true, 
+    "has_rotation": false, 
+    "id": "mesh_sword", 
+    "scale": {
+      "y": 1.0, 
+      "x": 1.0, 
+      "z": 1.0
+    }, 
+    "flags": {
+      "raw_value": 1, 
+      "decomposed": [
+        {
+          "hex": "0x1", 
+          "name": "render_order_plus_1", 
+          "value": 1
+        }
+      ], 
+      "hex": "0x1", 
+      "symbolic": "render_order_plus_1"
+    }, 
+    "has_custom_scale": false, 
+    "rotation": {
+      "y": 0.0, 
+      "x": 0.0, 
+      "z": 0.0
+    }, 
+    "has_translation": false, 
+    "translation": {
+      "y": 0.0, 
+      "x": 0.0, 
+      "z": 0.0
+    }
+  }, 
+  {
+    "index": 1, 
+    "resource_name": "res_town", 
+    "uniform_scale": 2.0, 
+    "is_aliased": true, 
+    "has_rotation": true, 
+    "id": "mesh_town", 
+    "scale": {
+      "y": 2.0, 
+      "x": 2.0, 
+      "z": 2.0
+    }, 
+    "flags": {
+      "raw_value": 0, 
+      "decomposed": [], 
+      "hex": "0x0", 
+      "symbolic": "0"
+    }, 
+    "has_custom_scale": true, 
+    "rotation": {
+      "y": 90.0, 
+      "x": 0.0, 
+      "z": 0.0
+    }, 
+    "has_translation": true, 
+    "translation": {
+      "y": 2.0, 
+      "x": 1.0, 
+      "z": 3.0
+    }
+  }
+]

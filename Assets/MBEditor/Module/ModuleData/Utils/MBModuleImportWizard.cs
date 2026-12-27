@@ -76,6 +76,7 @@ namespace MountAndBlade.ModdingToolkit
         private MBScritableObjectDataCreator _dataCreator = new();
         private MBModuleImportContext _moduleContext;
         private MBModuleImportContext _nativeContext;
+        private bool _showDialogs = true;
 
         // UI State
         private bool _showAdvancedOptions;
@@ -261,6 +262,150 @@ namespace MountAndBlade.ModdingToolkit
                     Dependencies = new[] { ImportStep.CreatePrefabs, ImportStep.CreateScriptableObjects, ImportStep.CreateTerrainPalette }
                 }
             };
+        }
+
+        /// <summary>
+        /// Dialog-free programmatic import used by automated pipelines and tests.
+        /// Runs the same wizard steps in dependency order (asset pipeline, JSON conversion,
+        /// ScriptableObject creation, model pipeline) and reports the status of every step.
+        /// GUI-only steps (folder pickers, manual path selection) are not required when
+        /// ModuleSystemPath is already set on the module asset.
+        /// </summary>
+        public MBImportAutomationResult RunAutomatedImport(MBModule module, bool includeModelPipeline = true,
+            bool includePrefabs = true, bool includeDataConversion = true)
+        {
+            var result = new MBImportAutomationResult();
+            if (module == null)
+            {
+                result.Error = "Module is null.";
+                return result;
+            }
+
+            _module = module;
+            bool previousShowDialogs = _showDialogs;
+            _showDialogs = false;
+            try
+            {
+                ScanForModuleFiles();
+                RefreshAllStepStatuses();
+
+                var sequence = new List<ImportStep>
+                {
+                    ImportStep.ImportResources,
+                    ImportStep.ImportTextures,
+                    ImportStep.CreateMaterials,
+                    ImportStep.PopulateBrfData
+                };
+
+                if (includeDataConversion)
+                {
+                    sequence.AddRange(new[]
+                    {
+                        ImportStep.ConvertToJson,
+                        ImportStep.CreateScriptableObjects,
+                        ImportStep.CreateModelData,
+                        ImportStep.AssignMaterials,
+                        ImportStep.CreateTerrainPalette
+                    });
+                }
+
+                if (includeModelPipeline)
+                {
+                    sequence.Add(ImportStep.CreateModels);
+                    if (includePrefabs)
+                        sequence.Add(ImportStep.CreatePrefabs);
+                }
+
+                foreach (ImportStep step in sequence)
+                {
+                    StepInfo info = _steps[step];
+                    RefreshAllStepStatuses();
+
+                    if (GetStepStatus(step) == StepStatus.Complete)
+                    {
+                        result.Steps.Add(new MBImportStepReport
+                        {
+                            Step = step,
+                            Name = info.Name,
+                            Success = true,
+                            Message = "Already complete"
+                        });
+                        continue;
+                    }
+
+                    if (info.Execute == null)
+                    {
+                        result.Steps.Add(new MBImportStepReport
+                        {
+                            Step = step,
+                            Name = info.Name,
+                            Success = false,
+                            Message = "Manual step requires configuration"
+                        });
+                        result.Error = $"Step '{info.Name}' requires manual configuration.";
+                        result.Success = false;
+                        return result;
+                    }
+
+                    try
+                    {
+                        info.Execute(module);
+                    }
+                    catch (Exception ex)
+                    {
+                        result.Steps.Add(new MBImportStepReport
+                        {
+                            Step = step,
+                            Name = info.Name,
+                            Success = false,
+                            Message = ex.Message
+                        });
+                        result.Error = $"Step '{info.Name}' threw: {ex.Message}";
+                        result.Success = false;
+                        return result;
+                    }
+
+                    RefreshAllStepStatuses();
+                    bool complete = GetStepStatus(step) == StepStatus.Complete;
+                    result.Steps.Add(new MBImportStepReport
+                    {
+                        Step = step,
+                        Name = info.Name,
+                        Success = complete,
+                        Message = complete ? "OK" : _statusMessage
+                    });
+
+                    if (!complete)
+                    {
+                        result.Error = $"Step '{info.Name}' did not complete: {_statusMessage}";
+                        result.Success = false;
+                        return result;
+                    }
+                }
+
+                if (!includeDataConversion)
+                {
+                    // Asset-pipeline-only runs (e.g. a real module without Module_system):
+                    // succeed when every executed step completed; manual/data steps are not required.
+                    result.Success = string.IsNullOrEmpty(result.Error);
+                    return result;
+                }
+
+                RefreshAllStepStatuses();
+                List<string> incomplete = _steps
+                    .Where(kv => kv.Key != ImportStep.Complete && GetStepStatus(kv.Key) != StepStatus.Complete)
+                    .Select(kv => kv.Value.Name)
+                    .ToList();
+
+                result.Success = incomplete.Count == 0;
+                if (!result.Success)
+                    result.Error = "Wizard steps incomplete: " + string.Join(", ", incomplete);
+                return result;
+            }
+            finally
+            {
+                _showDialogs = previousShowDialogs;
+            }
         }
 
         #endregion
@@ -637,9 +782,11 @@ namespace MountAndBlade.ModdingToolkit
         {
             bool isNative = module.ID == "Native";
 
+            string mbPath = MBEditorManager.MbEditorSettings.MbPath;
             string sourcePath = isNative
-                ? Path.Combine(MBEditorManager.MbEditorSettings.MbPath, "CommonRes")
-                : Path.Combine(MBPathHelpers.ModSourcePath(module.ID), "Resource");
+                ? (MBFileSystemUtil.ResolveDirectoryCaseInsensitive(mbPath, "CommonRes") ?? Path.Combine(mbPath, "CommonRes"))
+                : (MBFileSystemUtil.ResolveDirectoryCaseInsensitive(MBPathHelpers.ModSourcePath(module.ID), "Resource")
+                   ?? Path.Combine(MBPathHelpers.ModSourcePath(module.ID), "Resource"));
 
             string destinationPath = MBPathHelpers.ModResourcePath(module.ID);
 
@@ -653,7 +800,7 @@ namespace MountAndBlade.ModdingToolkit
             if (!Directory.Exists(destinationPath))
                 Directory.CreateDirectory(destinationPath);
 
-            var brfFiles = Directory.GetFiles(sourcePath, "*.brf", SearchOption.TopDirectoryOnly);
+            var brfFiles = MBFileSystemUtil.GetFilesCaseInsensitive(sourcePath, "*.brf", SearchOption.TopDirectoryOnly);
 
             if (brfFiles.Length == 0)
             {
@@ -733,11 +880,13 @@ namespace MountAndBlade.ModdingToolkit
         {
             bool isNative = moduleName == "Native";
 
-            string sourceTexturesPath = isNative
-                ? Path.Combine(MBEditorManager.MbEditorSettings.MbPath, "Textures")
-                : Path.Combine(MBEditorManager.MbEditorSettings.MbPath, "Modules", moduleName, "Textures");
-
-            string nativeTexturesPath = Path.Combine(MBEditorManager.MbEditorSettings.MbPath, "Textures");
+            string mbPath = MBEditorManager.MbEditorSettings.MbPath;
+            string nativeTexturesPath = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(mbPath, "Textures")
+                                        ?? Path.Combine(mbPath, "Textures");
+            string moduleTexturesPath = isNative
+                ? nativeTexturesPath
+                : ResolveModuleSubdirectory(mbPath, moduleName, "Textures");
+            string sourceTexturesPath = isNative ? nativeTexturesPath : moduleTexturesPath;
             string resourcePath = MBPathHelpers.ModResourcePath(moduleName);
 
             if (!Directory.Exists(sourceTexturesPath) && !Directory.Exists(nativeTexturesPath))
@@ -752,10 +901,11 @@ namespace MountAndBlade.ModdingToolkit
             {
                 if (Directory.Exists(nativeTexturesPath))
                 {
-                    foreach (string ddsFile in Directory.GetFiles(nativeTexturesPath, "*.dds"))
+                    foreach (string ddsFile in MBFileSystemUtil.GetFilesCaseInsensitive(nativeTexturesPath, "*.dds"))
                     {
                         string texName = Path.GetFileName(ddsFile);
                         availableTextures[texName] = ddsFile;
+                        availableTextures[Path.GetFileNameWithoutExtension(ddsFile)] = ddsFile;
                     }
                 }
             }
@@ -763,10 +913,11 @@ namespace MountAndBlade.ModdingToolkit
             {
                 if (Directory.Exists(sourceTexturesPath))
                 {
-                    foreach (string ddsFile in Directory.GetFiles(sourceTexturesPath, "*.dds"))
+                    foreach (string ddsFile in MBFileSystemUtil.GetFilesCaseInsensitive(sourceTexturesPath, "*.dds"))
                     {
                         string texName = Path.GetFileName(ddsFile);
                         availableTextures[texName] = ddsFile;
+                        availableTextures[Path.GetFileNameWithoutExtension(ddsFile)] = ddsFile;
                     }
                 }
             }
@@ -778,7 +929,7 @@ namespace MountAndBlade.ModdingToolkit
             }
 
             var brfFolders = Directory.GetDirectories(resourcePath)
-                .Where(d => File.Exists(Path.Combine(d, "data.json")))
+                .Where(d => MBFileSystemUtil.FileExistsCaseInsensitive(d, "data.json"))
                 .ToList();
 
             int totalCopied = 0;
@@ -813,8 +964,8 @@ namespace MountAndBlade.ModdingToolkit
 
         private static int ImportTexturesForBrf(string brfFolder, Dictionary<string, string> availableTextures)
         {
-            string dataJsonPath = Path.Combine(brfFolder, "data.json");
-            if (!File.Exists(dataJsonPath))
+            string dataJsonPath = MBFileSystemUtil.FindFileInDirectory(brfFolder, "data.json");
+            if (dataJsonPath == null)
                 return 0;
 
             string brfName = Path.GetFileName(brfFolder);
@@ -826,7 +977,8 @@ namespace MountAndBlade.ModdingToolkit
             if (textures == null || textures.Count == 0)
                 return 0;
 
-            string texturesFolder = Path.Combine(brfFolder, "Textures");
+            string texturesFolder = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(brfFolder, "Textures")
+                                    ?? Path.Combine(brfFolder, "Textures");
             if (!Directory.Exists(texturesFolder))
                 Directory.CreateDirectory(texturesFolder);
 
@@ -835,7 +987,6 @@ namespace MountAndBlade.ModdingToolkit
             {
                 if (availableTextures.TryGetValue(texName.name, out string sourcePath))
                 {
-                    Debug.LogError(sourcePath);
                     string destPath = Path.Combine(texturesFolder, Path.GetFileName(sourcePath));
 
                     if (File.Exists(destPath))
@@ -868,7 +1019,7 @@ namespace MountAndBlade.ModdingToolkit
 
         private static void ProcessImportedTextures(string resourcePath)
         {
-            var allTexturesFolders = Directory.GetDirectories(resourcePath, "Textures", SearchOption.AllDirectories);
+            var allTexturesFolders = MBFileSystemUtil.GetDirectoriesCaseInsensitive(resourcePath, "Textures", SearchOption.AllDirectories);
 
             foreach (var texturesFolder in allTexturesFolders)
             {
@@ -889,8 +1040,8 @@ namespace MountAndBlade.ModdingToolkit
             var brfFolders = Directory.GetDirectories(resourcePath);
             foreach (var brfFolder in brfFolders)
             {
-                string texturesFolder = Path.Combine(brfFolder, "Textures");
-                if (Directory.Exists(texturesFolder) && 
+                string texturesFolder = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(brfFolder, "Textures");
+                if (!string.IsNullOrEmpty(texturesFolder) &&
                     Directory.GetFiles(texturesFolder).Length > 0)
                 {
                     return true;
@@ -929,7 +1080,7 @@ namespace MountAndBlade.ModdingToolkit
             }
 
             var brfFolders = Directory.GetDirectories(resourcePath)
-                .Where(d => File.Exists(Path.Combine(d, "data.json")))
+                .Where(d => MBFileSystemUtil.FileExistsCaseInsensitive(d, "data.json"))
                 .ToList();
 
             if (brfFolders.Count == 0)
@@ -1014,7 +1165,7 @@ namespace MountAndBlade.ModdingToolkit
             }
 
             var brfFolders = Directory.GetDirectories(resourcePath)
-                .Where(d => File.Exists(Path.Combine(d, "data.json")))
+                .Where(d => MBFileSystemUtil.FileExistsCaseInsensitive(d, "data.json"))
                 .ToList();
 
             int totalPopulated = 0;
@@ -1124,10 +1275,10 @@ namespace MountAndBlade.ModdingToolkit
             foreach (var brfFolder in Directory.GetDirectories(resourcePath))
             {
                 var resourceName = Path.GetFileName(brfFolder);
-                string dataJsonPath = Path.Combine(brfFolder, "data.json");
+                string dataJsonPath = MBFileSystemUtil.FindFileInDirectory(brfFolder, "data.json");
                 string brfDataPath = Path.Combine(brfFolder, $"{resourceName}.asset");
                 
-                if (!File.Exists(dataJsonPath) || !File.Exists(brfDataPath)) continue;
+                if (dataJsonPath == null || !File.Exists(brfDataPath)) continue;
 
                 var brfData = AssetDatabase.LoadAssetAtPath<MBBrfData>(brfDataPath);
                 if (brfData != null)
@@ -1347,23 +1498,22 @@ namespace MountAndBlade.ModdingToolkit
 
             int success = 0;
             int failed = 0;
-            string converterFolder = MBPathHelpers.MBDataBaseJsonConvertersPath();
 
             Debug.Log($"=== JSON Conversion Started ===");
             Debug.Log($"Export Path: {exportPath}");
-            Debug.Log($"Converter Folder: {converterFolder}");
             Debug.Log($"Found {foundConverters.Count} converters to run");
 
             string moduleSystemPath = module.ModuleSystemPath;
             Debug.Log($"Module System Path (configured): {moduleSystemPath}");
 
-            string exePath = Path.Combine(converterFolder, "ms_converter.exe");
-            if (!File.Exists(exePath))
+            MBToolResolution converterResolution = MBToolResolver.Resolve(MBTool.MsConverter);
+            if (!converterResolution.IsAvailable)
             {
-                Debug.LogError($"ms_converter.exe not found: {exePath}");
-                _statusMessage = "JSON: ms_converter.exe not found";
+                Debug.LogError(converterResolution.ErrorMessage);
+                _statusMessage = "JSON: ms_converter not found";
                 return;
             }
+            Debug.Log($"Converter Tool: {converterResolution.Path}");
 
             foreach (var config in foundConverters)
             {
@@ -1389,32 +1539,25 @@ namespace MountAndBlade.ModdingToolkit
                         continue;
                     }
 
-                    var startInfo = new System.Diagnostics.ProcessStartInfo
+                    var arguments = new[]
                     {
-                        FileName = exePath,
-                        Arguments = $"--converter {converterName} --source \"{workingDir}\" --filename \"{fileName}\" --output \"{exportPath}\" --quiet",
-                        UseShellExecute = false,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError = true,
-                        CreateNoWindow = true
+                        "--converter", converterName,
+                        "--source", workingDir,
+                        "--filename", fileName,
+                        "--output", exportPath,
+                        "--quiet"
                     };
 
-                    string stdout = "";
-                    string stderr = "";
-                    int exitCode = -1;
+                    MBProcessResult processResult = MBProcessRunner.RunPath(
+                        converterResolution.Path, arguments, null, 60000);
 
-                    using (var process = System.Diagnostics.Process.Start(startInfo))
-                    {
-                        stdout = process.StandardOutput.ReadToEnd();
-                        stderr = process.StandardError.ReadToEnd();
-                        
-                        process.WaitForExit();
-                        exitCode = process.ExitCode;
-                    }
+                    string stdout = processResult.StandardOutput;
+                    string stderr = processResult.StandardError;
+                    int exitCode = processResult.Started ? processResult.ExitCode : -1;
 
-                    Debug.Log($"Exit Code: {exitCode}");
+                    Debug.Log($"Exit Code: {(processResult.TimedOut ? "timeout" : exitCode.ToString())}");
 
-                    if (exitCode == 0)
+                    if (processResult.Success)
                     {
                         if (!string.IsNullOrEmpty(stdout)) Debug.Log($"STDOUT:\n{stdout}");
                         if (!string.IsNullOrEmpty(stderr)) Debug.LogWarning($"STDERR:\n{stderr}");
@@ -1434,7 +1577,7 @@ namespace MountAndBlade.ModdingToolkit
                     else
                     {
                         failed++;
-                        Debug.LogError($"✗ FAILED: Converter {converterName} exited with code {exitCode}");
+                        Debug.LogError($"✗ FAILED: Converter {converterName}: {processResult.ErrorMessage}");
                         if (!string.IsNullOrEmpty(stdout)) Debug.LogError($"STDOUT (Failed):\n{stdout}");
                         if (!string.IsNullOrEmpty(stderr)) Debug.LogError($"STDERR (Failed):\n{stderr}");
                     }
@@ -1461,7 +1604,7 @@ namespace MountAndBlade.ModdingToolkit
 
             _dataCreator.InitializeImporters(module);
             _dataCreator.ScanForJsonFiles();
-            _dataCreator.ImportAllFiles();
+            _dataCreator.ImportAllFiles(_showDialogs);
         }
 
         #endregion
@@ -1552,12 +1695,21 @@ namespace MountAndBlade.ModdingToolkit
 
             foreach (var config in MBDataJsonImporter.ConverterConfigs)
             {
-                string modulePath = Path.Combine(_module.ModuleSystemPath, config.RequiredModuleFile);
-                config.IsFound = File.Exists(modulePath);
+                string foundPath = MBFileSystemUtil.FindFileInDirectory(_module.ModuleSystemPath, config.RequiredModuleFile);
+                config.IsFound = foundPath != null;
+                config.ManualPath = "";
+
+                // Only set a manual path when the on-disk casing differs from the configured name;
+                // otherwise keep the legacy "Auto" behaviour.
+                if (foundPath != null &&
+                    !string.Equals(Path.GetFileName(foundPath), config.RequiredModuleFile, StringComparison.Ordinal))
+                {
+                    config.ManualPath = foundPath;
+                }
 
                 if (!config.IsFound)
                 {
-                    var files = Directory.GetFiles(_module.ModuleSystemPath, config.RequiredModuleFile,
+                    var files = MBFileSystemUtil.GetFilesCaseInsensitive(_module.ModuleSystemPath, config.RequiredModuleFile,
                         SearchOption.AllDirectories);
                     if (files.Length > 0)
                     {
@@ -1605,6 +1757,16 @@ namespace MountAndBlade.ModdingToolkit
             _nativeContext = null;
         }
 
+        private static string ResolveModuleSubdirectory(string mbPath, string moduleName, string childName)
+        {
+            string modulesDirectory = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(mbPath, "Modules")
+                                       ?? Path.Combine(mbPath, "Modules");
+            string moduleDirectory = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(modulesDirectory, moduleName)
+                                     ?? Path.Combine(modulesDirectory, moduleName);
+            return MBFileSystemUtil.ResolveDirectoryCaseInsensitive(moduleDirectory, childName)
+                   ?? Path.Combine(moduleDirectory, childName);
+        }
+
         private void EnsureDirectoriesExist(string rootPath)
         {
             string[] subdirs =
@@ -1650,5 +1812,22 @@ namespace MountAndBlade.ModdingToolkit
         }
 
         #endregion
+    }
+
+    /// <summary>Result of a single wizard step executed through RunAutomatedImport.</summary>
+    public sealed class MBImportStepReport
+    {
+        public MBModuleImportWizard.ImportStep Step { get; set; }
+        public string Name { get; set; }
+        public bool Success { get; set; }
+        public string Message { get; set; }
+    }
+
+    /// <summary>Result of RunAutomatedImport (dialog-free, headless-friendly import pipeline).</summary>
+    public sealed class MBImportAutomationResult
+    {
+        public bool Success { get; set; }
+        public string Error { get; set; }
+        public List<MBImportStepReport> Steps { get; set; } = new List<MBImportStepReport>();
     }
 }

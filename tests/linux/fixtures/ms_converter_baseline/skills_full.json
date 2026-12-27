@@ -1,0 +1,79 @@
+[
+  {
+    "index": 0, 
+    "is_reserved": false, 
+    "description": "Party morale", 
+    "max_level": 10, 
+    "flags": {
+      "raw_value": 16, 
+      "modifiers": [
+        {
+          "hex": "0x10", 
+          "name": "sf_effects_party", 
+          "value": 16
+        }
+      ], 
+      "hex": "0x10", 
+      "symbolic": "sf_base_att_str|sf_effects_party", 
+      "base_attribute": {
+        "flag": "sf_base_att_str", 
+        "name": "Strength", 
+        "value": 0
+      }, 
+      "is_inactive": false, 
+      "is_party_skill": true
+    }, 
+    "skill_type": "party", 
+    "id": "skl_leadership", 
+    "name": "Leadership"
+  }, 
+  {
+    "index": 1, 
+    "is_reserved": false, 
+    "description": "Battle advantage", 
+    "max_level": 5, 
+    "flags": {
+      "raw_value": 0, 
+      "is_inactive": false, 
+      "hex": "0x0", 
+      "is_party_skill": false, 
+      "symbolic": "sf_base_att_str", 
+      "base_attribute": {
+        "flag": "sf_base_att_str", 
+        "name": "Strength", 
+        "value": 0
+      }
+    }, 
+    "skill_type": "personal", 
+    "id": "skl_tactics", 
+    "name": "Tactics"
+  }, 
+  {
+    "index": 2, 
+    "is_reserved": true, 
+    "description": "Inactive", 
+    "max_level": 0, 
+    "flags": {
+      "raw_value": 256, 
+      "modifiers": [
+        {
+          "hex": "0x100", 
+          "name": "sf_inactive", 
+          "value": 256
+        }
+      ], 
+      "hex": "0x100", 
+      "symbolic": "sf_base_att_str|sf_inactive", 
+      "base_attribute": {
+        "flag": "sf_base_att_str", 
+        "name": "Strength", 
+        "value": 0
+      }, 
+      "is_inactive": true, 
+      "is_party_skill": false
+    }, 
+    "skill_type": "inactive", 
+    "id": "reserved_1", 
+    "name": "Reserved"
+  }
+]

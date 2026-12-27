@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -8,7 +9,7 @@ namespace MountAndBlade.ModdingToolkit
 {
     /// <summary>
     /// Handles communication with the BRF Synchronizer tool.
-    /// Replaces the old BRFProcessHandler with the new JSON-based workflow.
+    /// JSON-based BRF workflow (replaces the removed legacy openBrf process handler).
     /// </summary>
     public static class BRFSyncHandler
     {
@@ -78,7 +79,7 @@ namespace MountAndBlade.ModdingToolkit
         /// <param name="progressCallback">Optional callback for progress updates</param>
         /// <returns>Number of successfully processed files</returns>
         public static int ExportAllBRFs(string sourceDirectory, string outputDirectory, 
-            Action<string, float> progressCallback = null)
+            Action<string, float> progressCallback = null, CancellationToken cancellationToken = default)
         {
             if (!Directory.Exists(sourceDirectory))
             {
@@ -86,19 +87,25 @@ namespace MountAndBlade.ModdingToolkit
                 return 0;
             }
 
-            var brfFiles = Directory.GetFiles(sourceDirectory, "*.brf", SearchOption.TopDirectoryOnly);
+            var brfFiles = MBFileSystemUtil.GetFilesCaseInsensitive(sourceDirectory, "*.brf", SearchOption.TopDirectoryOnly);
             int successCount = 0;
             int total = brfFiles.Length;
 
             for (int i = 0; i < brfFiles.Length; i++)
             {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    Debug.LogWarning($"BRF batch export cancelled after {i}/{total} files.");
+                    break;
+                }
+
                 string brfFile = brfFiles[i];
                 string brfName = Path.GetFileNameWithoutExtension(brfFile);
                 string outputPath = Path.Combine(outputDirectory, brfName);
 
                 progressCallback?.Invoke($"Exporting {brfName}...", (float)i / total);
 
-                var result = ExportBRF(brfFile, outputPath);
+                var result = ExecuteSync(SyncOperation.Export, brfFile, outputPath, cancellationToken);
                 if (result.Success)
                 {
                     successCount++;
@@ -114,14 +121,16 @@ namespace MountAndBlade.ModdingToolkit
             return successCount;
         }
 
-        private static SyncResult ExecuteSync(SyncOperation operation, string inputPath, string outputPath)
+        private static SyncResult ExecuteSync(SyncOperation operation, string inputPath, string outputPath,
+            CancellationToken cancellationToken = default)
         {
             var result = new SyncResult { Success = false };
 
-            // Validate tool path
-            if (string.IsNullOrEmpty(ToolPath) || !File.Exists(ToolPath))
+            // Validate tool path through the platform resolver
+            MBToolResolution toolResolution = MBToolResolver.Resolve(MBTool.BrfSync);
+            if (!toolResolution.IsAvailable)
             {
-                result.Message = $"BRF Sync tool not found at: {ToolPath}. Configure path in MBEditorSettings.";
+                result.Message = toolResolution.ErrorMessage;
                 Debug.LogError(result.Message);
                 return result;
             }
@@ -166,50 +175,30 @@ namespace MountAndBlade.ModdingToolkit
                 SyncOperation.Info   => "info",
                 _ => throw new ArgumentException($"Unknown operation: {operation}")
             };
-            string arguments = $"{command} \"{inputPath}\" \"{outputPath}\"";
+            var arguments = new[] { command, inputPath, outputPath };
 
-            var processInfo = new ProcessStartInfo
-            {
-                FileName = ToolPath,
-                Arguments = arguments,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
+            MBProcessResult processResult = MBProcessRunner.RunPath(
+                toolResolution.Path, arguments, null, MBProcessRunner.DefaultTimeoutMs, cancellationToken);
 
-            try
+            if (processResult.Success)
             {
-                using (var process = Process.Start(processInfo))
+                result.Success = true;
+                result.Message = processResult.StandardOutput;
+                result.OutputPath = outputPath;
+
+                if (operation == SyncOperation.Export)
                 {
-                    string output = process.StandardOutput.ReadToEnd();
-                    string error = process.StandardError.ReadToEnd();
-                    process.WaitForExit();
-
-                    if (process.ExitCode == 0)
-                    {
-                        result.Success = true;
-                        result.Message = output;
-                        result.OutputPath = outputPath;
-
-                        if (operation == SyncOperation.Export)
-                        {
-                            result.DataJsonPath = Path.Combine(outputPath, "data.json");
-                        }
-
-                        Debug.Log($"BRF Sync {command} completed: {outputPath}");
-                    }
-                    else
-                    {
-                        result.Message = string.IsNullOrEmpty(error) ? output : error;
-                        Debug.LogError($"BRF Sync {command} failed: {result.Message}");
-                    }
+                    result.DataJsonPath = Path.Combine(outputPath, "data.json");
                 }
+
+                Debug.Log($"BRF Sync {command} completed: {outputPath}");
             }
-            catch (Exception ex)
+            else
             {
-                result.Message = $"Exception during BRF Sync: {ex.Message}";
-                Debug.LogError(result.Message);
+                result.Message = string.IsNullOrEmpty(processResult.StandardError)
+                    ? processResult.ErrorMessage
+                    : processResult.StandardError;
+                Debug.LogError($"BRF Sync {command} failed: {processResult.ErrorMessage}");
             }
 
             return result;
@@ -220,20 +209,14 @@ namespace MountAndBlade.ModdingToolkit
         /// </summary>
         public static bool ValidateToolSetup(out string errorMessage)
         {
+            MBToolResolution resolution = MBToolResolver.Resolve(MBTool.BrfSync);
+            if (!resolution.IsAvailable)
+            {
+                errorMessage = resolution.ErrorMessage;
+                return false;
+            }
+
             errorMessage = null;
-
-            if (string.IsNullOrEmpty(ToolPath))
-            {
-                errorMessage = "BRF Sync tool path not configured in MBEditorSettings.";
-                return false;
-            }
-
-            if (!File.Exists(ToolPath))
-            {
-                errorMessage = $"BRF Sync tool not found at: {ToolPath}";
-                return false;
-            }
-
             return true;
         }
     }

@@ -43,6 +43,24 @@ Bridging the visual and technical gap between the engines.
 
 For detailed installation instructions, including required Unity packages and initial configuration, please refer to the [Installation Guide](RepoDoc/InstallationGuide.md).
 
+### Linux quick start (native, no Wine)
+
+The project ships native Linux builds of all external tools under `Assets/MBEditor/ExternalTools/linux/` (`texconv`, `brf_sync`, `ms_converter`, `mab_sco_unpack`, `mab_sco_repack`, `TerrainGenerator`). The legacy Windows `.exe` tools remain in the repository for Windows users and are never executed on Linux.
+
+1. Install **Unity 6000.6.12f1** (Linux Editor) with Unity Hub and activate a license.
+2. Clone the repository and run:
+   ```bash
+   bash scripts/linux/setup-tools.sh   # dependency check + executable bits
+   bash scripts/linux/verify.sh        # release checks + tool smoke + compile + EditMode tests
+   ```
+3. Open the project in Unity, then configure the Warband directory in **MBToolset → Settings**:
+   - native Linux install: folder containing `mb_warband_linux`, `Modules/`, `Textures/`;
+   - Proton/Windows install: folder containing `mb_warband.exe`.
+4. Run **MBToolset → Diagnostics → Linux Preflight** to confirm all six native tools are **Available**.
+5. Optional GPU/shader check (no `-nographics`): `bash scripts/linux/verify_gpu.sh` (Xvfb + Mesa software GL by default).
+
+See [Linux verification & release notes](docs/linux/iteration-5-verification.md), [real Mod regression](docs/linux/real-mod-regression.md), [desktop GUI acceptance](docs/linux/desktop-gui-acceptance.md), [GPU/shader verification](docs/linux/gpu-shader-verification.md) and [CI](docs/linux/ci.md).
+
 ## Workflow Overview
 
 The MBToolset dropdown menu is organized as follows:
@@ -54,9 +72,12 @@ The MBToolset dropdown menu is organized as follows:
 ## Compatibility
 
 - Designed for **Mount & Blade: Warband** modules.
-- Built for **Unity 6.4**. 
+- Built for **Unity 6000.6.12f1** (see `ProjectSettings/ProjectVersion.txt`).
 - Designed as an **Editor-only** toolset.
-- Windows Only. (planed Linux support in the future)
+- **Linux and Windows** supported:
+  - **Linux**: native tools under `Assets/MBEditor/ExternalTools/linux/`; no Wine or `.exe` execution; native `mb_warband_linux` and Proton (`mb_warband.exe`) game directories accepted.
+  - **Windows**: existing `.exe` tool layout under `Assets/MBEditor/ExternalTools/` is unchanged.
+- External tool provenance and pending license decisions (TerrainGenerator, brf_sync/GPL, ms_converter) are recorded in [PROVENANCE.md](Assets/MBEditor/ExternalTools/linux/PROVENANCE.md).
 
 ## Community
 

@@ -170,6 +170,15 @@ public class TerrainErosionProcessor : MonoBehaviour
             Debug.LogError("[TerrainErosionProcessor] Cannot process null terrain!");
             return 0f;
         }
+
+        if (!MBGpuSupport.SupportsComputeShaders)
+        {
+            Debug.LogWarning("[TerrainErosionProcessor] GPU compute unavailable: " +
+                             MBGpuSupport.GetUnavailableReason() +
+                             " Erosion was skipped and the terrain was left unchanged. " +
+                             "Run the editor on a desktop session with a GPU-enabled graphics API (see docs/linux/gpu-shader-verification.md).");
+            return 0f;
+        }
         
         // Find shader if not provided
         if (shader == null)
@@ -226,6 +235,18 @@ public class TerrainErosionProcessor : MonoBehaviour
     /// <returns>Processed heightmap</returns>
     public static float[,] ProcessHeightmap(float[,] heights, ErosionSettings settings, ComputeShader shader = null)
     {
+        if (heights == null)
+            return null;
+
+        if (!MBGpuSupport.SupportsComputeShaders)
+        {
+            Debug.LogWarning("[TerrainErosionProcessor] GPU compute unavailable: " +
+                             MBGpuSupport.GetUnavailableReason() +
+                             " Erosion was skipped and the heightmap was left unchanged. " +
+                             "Run the editor on a desktop session with a GPU-enabled graphics API (see docs/linux/gpu-shader-verification.md).");
+            return heights;
+        }
+
         if (shader == null)
         {
             shader = FindErosionShader();

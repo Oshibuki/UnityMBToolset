@@ -1,0 +1,25 @@
+[
+  {
+    "index": 0, 
+    "length": 30, 
+    "references": [
+      "s0", 
+      "reg1"
+    ], 
+    "id": "str_hello", 
+    "value": "Hello {s0}, welcome to {reg1}!"
+  }, 
+  {
+    "index": 1, 
+    "length": 15, 
+    "value": "{!}No translate", 
+    "id": "str_mark", 
+    "no_translate": true
+  }, 
+  {
+    "index": 2, 
+    "length": 7, 
+    "id": "str_unicode", 
+    "value": "Café 世界"
+  }
+]

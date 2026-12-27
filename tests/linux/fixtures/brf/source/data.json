@@ -1,0 +1,85 @@
+{
+    "meshes": [
+        {
+            "name": "synthetic_quad",
+            "material": "mat_synthetic",
+            "flags": 0,
+            "lod_level": 0,
+            "source": "Meshes/synthetic_quad.obj"
+        }
+    ],
+    "materials": [
+        {
+            "name": "mat_synthetic",
+            "flags": 0,
+            "shader": "shdr_synthetic",
+            "diffuseA": "tex_diffuse",
+            "diffuseB": "",
+            "bump": "tex_normal",
+            "enviro": "",
+            "spec": "",
+            "color_rgb": [
+                0.8,
+                0.75,
+                0.5
+            ],
+            "specular_value": 45
+        }
+    ],
+    "textures": [
+        {
+            "name": "tex_diffuse",
+            "flags": 0
+        },
+        {
+            "name": "tex_normal",
+            "flags": 3
+        }
+    ],
+    "shaders": [
+        {
+            "name": "shdr_synthetic",
+            "technique": "tech_synthetic",
+            "fallback": "simple_shader",
+            "flags": 0,
+            "requirements": 0,
+            "options": [
+                {
+                    "map": 0,
+                    "colorOp": 1,
+                    "alphaOp": 2,
+                    "flags": 0
+                },
+                {
+                    "map": 1,
+                    "colorOp": 5,
+                    "alphaOp": 1,
+                    "flags": 4
+                }
+            ]
+        }
+    ],
+    "skeletons": [
+        {
+            "name": "skel_root",
+            "flags": 0,
+            "source": "Skeletons/skel_root.smd"
+        }
+    ],
+    "animations": [
+        {
+            "name": "anim_idle",
+            "source": "Animations/anim_idle.smd"
+        }
+    ],
+    "bodies": [
+        {
+            "name": "body_box",
+            "source": "Collisions/body_box.obj"
+        },
+        {
+            "name": "body_sphere",
+            "source": "Collisions/body_sphere.obj"
+        }
+    ]
+}

@@ -68,8 +68,7 @@ internal static class FloraSharedUtils
         if (preview == null && entry.PrototypePrefab != null)
         {
             preview = AssetPreview.GetAssetPreview(entry.PrototypePrefab);
-            if (preview == null
-                && AssetPreview.IsLoadingAssetPreview(entry.PrototypePrefab.GetInstanceID()))
+            if (preview == null && IsLoadingAssetPreview(entry.PrototypePrefab))
                 return null;
         }
 
@@ -77,8 +76,7 @@ internal static class FloraSharedUtils
         if (preview == null && entry.Prefab != null)
         {
             preview = AssetPreview.GetAssetPreview(entry.Prefab);
-            if (preview == null
-                && AssetPreview.IsLoadingAssetPreview(entry.Prefab.GetInstanceID()))
+            if (preview == null && IsLoadingAssetPreview(entry.Prefab))
                 return null;
         }
 
@@ -95,6 +93,18 @@ internal static class FloraSharedUtils
         }
 
         return Texture2D.whiteTexture;
+    }
+
+    private static bool IsLoadingAssetPreview(GameObject prefab)
+    {
+        if (prefab == null)
+            return false;
+
+#if UNITY_6000_5_OR_NEWER
+        return AssetPreview.IsLoadingAssetPreview(prefab.GetEntityId());
+#else
+        return AssetPreview.IsLoadingAssetPreview(prefab.GetInstanceID());
+#endif
     }
 
     //  Status Helpers

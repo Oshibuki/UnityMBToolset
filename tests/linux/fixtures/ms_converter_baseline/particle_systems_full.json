@@ -1,0 +1,99 @@
+[
+  {
+    "turbulence_strength": 0.3, 
+    "billboard_mode": {
+      "hex": "0x100", 
+      "name": "psf_billboard_2d", 
+      "value": 256
+    }, 
+    "turbulence_size": 0.2, 
+    "mesh_name": "mesh_fire", 
+    "emit_dir_randomness": 0.1, 
+    "keys": {
+      "blue": {
+        "key_1": {
+          "magnitude": 1.0, 
+          "time": 0.0
+        }, 
+        "key_2": {
+          "magnitude": 0.75, 
+          "time": 1.0
+        }
+      }, 
+      "alpha": {
+        "key_1": {
+          "magnitude": 1.0, 
+          "time": 0.0
+        }, 
+        "key_2": {
+          "magnitude": 0.0, 
+          "time": 1.0
+        }
+      }, 
+      "scale": {
+        "key_1": {
+          "magnitude": 0.5, 
+          "time": 0.0
+        }, 
+        "key_2": {
+          "magnitude": 0.0, 
+          "time": 1.0
+        }
+      }, 
+      "green": {
+        "key_1": {
+          "magnitude": 1.0, 
+          "time": 0.0
+        }, 
+        "key_2": {
+          "magnitude": 0.25, 
+          "time": 1.0
+        }
+      }, 
+      "red": {
+        "key_1": {
+          "magnitude": 1.0, 
+          "time": 0.0
+        }, 
+        "key_2": {
+          "magnitude": 0.5, 
+          "time": 1.0
+        }
+      }
+    }, 
+    "particle_life": 1.5, 
+    "emit_velocity": {
+      "y": 0.0, 
+      "x": 0.0, 
+      "z": 1.0
+    }, 
+    "gravity_strength": 0.1, 
+    "flags": {
+      "decomposed": [
+        {
+          "hex": "0x1", 
+          "name": "psf_always_emit", 
+          "value": 1
+        }, 
+        {
+          "hex": "0x10000", 
+          "name": "psf_randomize_rotation", 
+          "value": 65536
+        }
+      ], 
+      "raw_flags_value": 65793, 
+      "raw_flags_hex": "0x10101", 
+      "flag_bits_only_hex": "0x10001"
+    }, 
+    "damping": 0.5, 
+    "num_particles_per_second": 20, 
+    "emit_box_size": {
+      "y": 0.5, 
+      "x": 0.5, 
+      "z": 0.5
+    }, 
+    "rotation_speed": 30.0, 
+    "id": "psys_fire", 
+    "rotation_damping": 1.0
+  }
+]

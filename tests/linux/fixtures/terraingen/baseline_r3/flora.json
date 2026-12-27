@@ -1,0 +1,745 @@
+{
+  "version": 1,
+  "terrainCode": "0x00000000364c8a1e80014050000060680001093200003039",
+  "regionType": 3,
+  "vegetation": 0.500000,
+  "disableGrass": 0,
+  "terrainSize": [80.000000, 80.000000],
+  "numFaces": [40, 40],
+  "cellSize": 2.000000,
+
+  "floraKinds": [
+    {
+      "index": 0,
+      "id": "flora_oak",
+      "flags": 12582916,
+      "density": 500,
+      "meshCount": 1,
+      "meshes": ["mesh_oak"]
+    },
+    {
+      "index": 1,
+      "id": "flora_grass",
+      "flags": 524296,
+      "density": 100,
+      "meshCount": 1,
+      "meshes": ["mesh_grass"]
+    }
+  ],
+
+  "trees": {
+    "count": 70,
+    "instances": [
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [38, 0, 1],
+        "position": [77.512589, 1.509341, 2.965278],
+        "rotation": [0.000000, 0.000000, 0.096380, -0.995345],
+        "scale": [0.816948, 0.877508, 0.786718]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [7, 1, 0],
+        "position": [14.501360, 2.908585, 4.689084],
+        "rotation": [0.000000, 0.000000, 0.000993, -1.000000],
+        "scale": [1.146473, 1.036162, 1.033078]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [24, 1, 1],
+        "position": [49.464024, 3.313532, 3.843749],
+        "rotation": [0.000000, 0.000000, 0.976549, -0.215295],
+        "scale": [0.657475, 0.636061, 0.622002]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [36, 1, 0],
+        "position": [72.337318, 2.412316, 5.045149],
+        "rotation": [0.000000, 0.000000, 0.998713, 0.050726],
+        "scale": [0.974364, 1.062189, 1.200306]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [2, 2, 1],
+        "position": [4.695704, 5.927109, 2.805100],
+        "rotation": [0.000000, 0.000000, 0.999913, 0.013208],
+        "scale": [1.050450, 1.040124, 0.854436]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [29, 2, 1],
+        "position": [59.545769, 5.445932, 4.561385],
+        "rotation": [0.000000, 0.000000, 0.728503, 0.685042],
+        "scale": [1.317720, 1.450655, 1.480593]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [34, 2, 0],
+        "position": [70.333351, 4.929725, 5.544834],
+        "rotation": [0.000000, 0.000000, 0.919537, 0.393004],
+        "scale": [1.223655, 1.163185, 1.271296]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [34, 2, 1],
+        "position": [68.843208, 5.708016, 5.817560],
+        "rotation": [0.000000, 0.000000, 0.344549, -0.938768],
+        "scale": [0.768809, 0.702399, 0.787740]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [38, 2, 1],
+        "position": [77.170799, 5.854729, 4.181615],
+        "rotation": [0.000000, 0.000000, 0.982045, -0.188645],
+        "scale": [1.355302, 1.203916, 1.258983]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [19, 3, 1],
+        "position": [39.402546, 7.326561, 4.064894],
+        "rotation": [0.000000, 0.000000, 0.950700, 0.310112],
+        "scale": [1.121916, 0.998189, 1.045386]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [21, 3, 0],
+        "position": [43.287994, 6.625823, 4.400278],
+        "rotation": [0.000000, 0.000000, 0.571536, 0.820577],
+        "scale": [0.632591, 0.639824, 0.714962]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [22, 3, 0],
+        "position": [45.848534, 7.216690, 4.856837],
+        "rotation": [0.000000, 0.000000, 0.447688, 0.894190],
+        "scale": [0.843882, 0.768297, 0.861272]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [24, 3, 1],
+        "position": [47.796997, 6.852651, 4.917380],
+        "rotation": [0.000000, 0.000000, 0.904732, -0.425981],
+        "scale": [1.065921, 1.106179, 1.147818]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [34, 3, 0],
+        "position": [69.448303, 6.797999, 5.745323],
+        "rotation": [0.000000, 0.000000, 0.993519, -0.113663],
+        "scale": [0.978322, 0.973558, 1.035679]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [14, 4, 1],
+        "position": [28.561144, 9.774105, 4.360710],
+        "rotation": [0.000000, 0.000000, 0.914467, 0.404661],
+        "scale": [0.653609, 0.671782, 0.674842]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [16, 4, 0],
+        "position": [33.169205, 8.843830, 3.938122],
+        "rotation": [0.000000, 0.000000, 0.068471, -0.997653],
+        "scale": [1.201774, 1.225838, 1.316575]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [18, 4, 1],
+        "position": [38.009258, 8.825162, 4.178990],
+        "rotation": [0.000000, 0.000000, 0.749245, -0.662293],
+        "scale": [1.457050, 1.297505, 1.225277]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [29, 4, 1],
+        "position": [59.080799, 9.874686, 5.624257],
+        "rotation": [0.000000, 0.000000, 0.979886, 0.199557],
+        "scale": [1.360257, 1.271693, 1.109766]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [32, 4, 1],
+        "position": [64.248474, 9.945596, 6.006911],
+        "rotation": [0.000000, 0.000000, 0.558920, -0.829221],
+        "scale": [0.944143, 0.900880, 0.783799]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [30, 5, 0],
+        "position": [61.495663, 10.554278, 5.785357],
+        "rotation": [0.000000, 0.000000, 0.355340, 0.934737],
+        "scale": [1.209621, 1.058646, 0.963769]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [36, 5, 0],
+        "position": [72.319656, 10.623625, 5.401563],
+        "rotation": [0.000000, 0.000000, 0.785761, -0.618530],
+        "scale": [0.703265, 0.779705, 0.722763]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [36, 5, 0],
+        "position": [73.126251, 10.088658, 5.316506],
+        "rotation": [0.000000, 0.000000, 0.999984, -0.005661],
+        "scale": [0.624339, 0.679863, 0.644009]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [8, 6, 0],
+        "position": [16.825953, 12.839320, 5.839492],
+        "rotation": [0.000000, 0.000000, 0.960682, 0.277650],
+        "scale": [0.693115, 0.668900, 0.584532]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [9, 6, 1],
+        "position": [19.061544, 13.247050, 5.614661],
+        "rotation": [0.000000, 0.000000, 0.974719, 0.223434],
+        "scale": [1.195404, 1.236868, 1.030868]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [9, 7, 1],
+        "position": [18.976038, 15.242032, 5.698488],
+        "rotation": [0.000000, 0.000000, 0.995373, -0.096084],
+        "scale": [0.986434, 0.898502, 1.017354]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [17, 7, 0],
+        "position": [35.489925, 15.048864, 4.195825],
+        "rotation": [0.000000, 0.000000, 0.025421, 0.999677],
+        "scale": [1.282004, 1.226108, 1.510750]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [21, 7, 1],
+        "position": [42.831467, 15.988195, 5.153920],
+        "rotation": [0.000000, 0.000000, 0.489442, -0.872036],
+        "scale": [0.899649, 1.067194, 1.088341]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [30, 7, 1],
+        "position": [60.573490, 15.089311, 5.422009],
+        "rotation": [0.000000, 0.000000, 0.424273, 0.905535],
+        "scale": [0.845158, 0.772821, 0.902533]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [38, 7, 0],
+        "position": [76.410873, 14.236218, 4.799319],
+        "rotation": [0.000000, 0.000000, 0.775959, 0.630783],
+        "scale": [1.398628, 1.420679, 1.461921]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [5, 8, 1],
+        "position": [12.106159, 16.555183, 6.568286],
+        "rotation": [0.000000, 0.000000, 0.587560, 0.809180],
+        "scale": [1.056787, 1.015240, 1.114513]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [19, 8, 0],
+        "position": [39.807259, 16.165886, 4.738907],
+        "rotation": [0.000000, 0.000000, 0.554135, 0.832427],
+        "scale": [1.082156, 1.272203, 1.227080]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [8, 9, 1],
+        "position": [17.132189, 20.550852, 1.782030],
+        "rotation": [0.000000, 0.000000, 0.640977, -0.767560],
+        "scale": [0.750197, 0.677684, 0.616670]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [14, 9, 0],
+        "position": [29.277151, 18.086409, 4.000339],
+        "rotation": [0.000000, 0.000000, 0.783298, 0.621647],
+        "scale": [1.104591, 1.119915, 0.891966]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [17, 9, 0],
+        "position": [34.317726, 18.822039, 2.750559],
+        "rotation": [0.000000, 0.000000, 0.862897, 0.505380],
+        "scale": [1.080461, 1.090999, 1.213586]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [22, 9, 0],
+        "position": [44.703751, 18.645599, 4.562792],
+        "rotation": [0.000000, 0.000000, 0.631476, -0.775395],
+        "scale": [0.822881, 0.902738, 0.789339]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [35, 9, 1],
+        "position": [70.993546, 19.360760, 4.612322],
+        "rotation": [0.000000, 0.000000, 0.671837, -0.740699],
+        "scale": [1.133942, 1.003499, 0.924027]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [2, 10, 0],
+        "position": [4.891687, 20.595875, 3.935046],
+        "rotation": [0.000000, 0.000000, 0.889201, -0.457518],
+        "scale": [0.946603, 1.000524, 1.068176]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [1, 11, 1],
+        "position": [2.729771, 23.752895, 2.789066],
+        "rotation": [0.000000, 0.000000, 0.787478, -0.616343],
+        "scale": [1.354305, 1.198740, 1.235432]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [20, 11, 1],
+        "position": [40.541153, 23.379639, 1.444162],
+        "rotation": [0.000000, 0.000000, 0.652791, -0.757538],
+        "scale": [1.202785, 1.419945, 1.334410]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [21, 11, 0],
+        "position": [42.687248, 22.225231, 2.724414],
+        "rotation": [0.000000, 0.000000, 0.990583, 0.136915],
+        "scale": [1.345168, 1.279528, 1.273747]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [35, 11, 1],
+        "position": [71.432114, 22.763828, 4.130145],
+        "rotation": [0.000000, 0.000000, 0.990474, -0.137702],
+        "scale": [1.395998, 1.290115, 1.364675]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [33, 12, 0],
+        "position": [67.257263, 23.942274, 4.843080],
+        "rotation": [0.000000, 0.000000, 0.793076, -0.609122],
+        "scale": [1.267053, 1.204578, 1.014583]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [7, 13, 1],
+        "position": [14.375126, 26.651131, 4.372269],
+        "rotation": [0.000000, 0.000000, 0.704539, 0.709665],
+        "scale": [1.208052, 1.110732, 1.369180]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [33, 14, 0],
+        "position": [66.586113, 28.305723, 4.437310],
+        "rotation": [0.000000, 0.000000, 0.597639, -0.801765],
+        "scale": [0.754488, 0.650174, 0.605090]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [7, 15, 1],
+        "position": [15.810848, 31.344173, 2.301998],
+        "rotation": [0.000000, 0.000000, 0.025024, 0.999687],
+        "scale": [1.228090, 1.322845, 1.164671]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [0, 17, 1],
+        "position": [1.117400, 36.173473, 0.875245],
+        "rotation": [0.000000, 0.000000, 0.982120, -0.188255],
+        "scale": [1.174457, 1.190288, 1.043940]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [1, 17, 1],
+        "position": [2.335393, 34.892620, 1.325657],
+        "rotation": [0.000000, 0.000000, 0.466238, -0.884659],
+        "scale": [1.037587, 1.133219, 1.030728]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [2, 17, 0],
+        "position": [4.840487, 33.894215, 2.411556],
+        "rotation": [0.000000, 0.000000, 0.780946, 0.624598],
+        "scale": [0.632212, 0.734694, 0.604903]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [6, 17, 1],
+        "position": [13.853072, 34.672722, 3.440839],
+        "rotation": [0.000000, 0.000000, 0.857529, -0.514435],
+        "scale": [1.287128, 1.111798, 1.290540]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [33, 17, 0],
+        "position": [66.381920, 34.704243, 3.525352],
+        "rotation": [0.000000, 0.000000, 0.834019, 0.551735],
+        "scale": [0.914264, 0.876514, 0.940044]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [34, 17, 1],
+        "position": [68.958839, 34.827190, 3.456586],
+        "rotation": [0.000000, 0.000000, 0.666376, -0.745616],
+        "scale": [1.228533, 1.410721, 1.281648]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [38, 18, 0],
+        "position": [76.277359, 36.905773, 1.768658],
+        "rotation": [0.000000, 0.000000, 0.047254, -0.998883],
+        "scale": [0.695842, 0.607385, 0.571101]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [39, 21, 1],
+        "position": [77.989876, 42.972408, 1.799246],
+        "rotation": [0.000000, 0.000000, 0.140947, -0.990017],
+        "scale": [0.819906, 0.747657, 0.841188]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [0, 23, 0],
+        "position": [0.541245, 46.870262, 0.610197],
+        "rotation": [0.000000, 0.000000, 0.587239, -0.809414],
+        "scale": [0.707925, 0.707049, 0.795613]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [0, 25, 1],
+        "position": [1.500708, 51.302326, 0.804005],
+        "rotation": [0.000000, 0.000000, 0.805135, 0.593091],
+        "scale": [0.891756, 0.903660, 0.798691]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [6, 27, 0],
+        "position": [12.386942, 54.203926, 4.421007],
+        "rotation": [0.000000, 0.000000, 0.766604, -0.642120],
+        "scale": [1.066718, 1.030377, 1.081788]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [8, 27, 0],
+        "position": [17.878119, 55.502815, 3.579095],
+        "rotation": [0.000000, 0.000000, 0.572677, -0.819781],
+        "scale": [1.317082, 1.255112, 1.041601]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [7, 28, 1],
+        "position": [15.038580, 57.571232, 4.325010],
+        "rotation": [0.000000, 0.000000, 0.415801, 0.909456],
+        "scale": [1.203539, 1.151346, 1.253172]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [3, 30, 0],
+        "position": [6.492371, 60.910839, 3.623813],
+        "rotation": [0.000000, 0.000000, 0.888290, -0.459283],
+        "scale": [0.653154, 0.666672, 0.606730]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [7, 30, 0],
+        "position": [15.287601, 59.839390, 4.252097],
+        "rotation": [0.000000, 0.000000, 0.205878, 0.978578],
+        "scale": [0.987667, 0.892836, 0.953792]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [13, 31, 1],
+        "position": [27.593195, 63.159290, 3.780408],
+        "rotation": [0.000000, 0.000000, 0.663111, -0.748521],
+        "scale": [1.241539, 1.214028, 1.053012]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [6, 34, 1],
+        "position": [13.628294, 68.538940, 4.732310],
+        "rotation": [0.000000, 0.000000, 0.975730, -0.218979],
+        "scale": [0.930520, 1.026340, 1.003062]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [6, 36, 1],
+        "position": [12.496507, 74.100952, 4.231944],
+        "rotation": [0.000000, 0.000000, 0.205295, 0.978700],
+        "scale": [0.787331, 0.750501, 0.653270]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [13, 36, 0],
+        "position": [27.512983, 72.315384, 4.471126],
+        "rotation": [0.000000, 0.000000, 0.765455, -0.643489],
+        "scale": [0.958050, 0.927027, 0.901245]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [8, 37, 0],
+        "position": [18.190651, 75.259659, 3.759130],
+        "rotation": [0.000000, 0.000000, 0.921631, 0.388067],
+        "scale": [1.412673, 1.279461, 1.215847]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [0, 38, 0],
+        "position": [0.104662, 77.152565, 1.220936],
+        "rotation": [0.000000, 0.000000, 0.218494, 0.975838],
+        "scale": [1.161581, 1.321370, 1.229370]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [5, 38, 1],
+        "position": [10.184428, 77.497757, 3.847333],
+        "rotation": [0.000000, 0.000000, 0.958276, 0.285845],
+        "scale": [0.820996, 0.757820, 0.846564]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [0, 39, 0],
+        "position": [-0.056140, 78.954552, 0.968162],
+        "rotation": [0.000000, 0.000000, 0.425891, 0.904775],
+        "scale": [0.642368, 0.659417, 0.656876]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [2, 39, 0],
+        "position": [4.170659, 78.731644, 2.049510],
+        "rotation": [0.000000, 0.000000, 0.397474, 0.917613],
+        "scale": [0.803730, 0.761967, 0.921033]
+      },
+      {
+        "kind": 0,
+        "kindId": "flora_oak",
+        "variant": 0,
+        "meshName": "mesh_oak",
+        "face": [15, 39, 0],
+        "position": [31.082573, 78.826691, 3.319633],
+        "rotation": [0.000000, 0.000000, 0.719047, -0.694962],
+        "scale": [1.176971, 1.218361, 1.194596]
+      }
+    ]
+  },
+  "rocks": {
+    "count": 0,
+    "instances": [
+    ]
+  },
+  "grass": {
+    "count": 0,
+    "instances": [
+    ]
+  }
+}

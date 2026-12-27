@@ -1,0 +1,131 @@
+[
+  {
+    "direction": 1.5, 
+    "name": "Town One", 
+    "faction": {
+      "name": "fac_kingdom_1", 
+      "value": "kingdom_1"
+    }, 
+    "menu": {
+      "name": "no_menu", 
+      "value": 0
+    }, 
+    "ai_target": "town_2", 
+    "ai_behavior": {
+      "name": "ai_bhvr_hold", 
+      "value": "0"
+    }, 
+    "coordinates": {
+      "y": 20.25, 
+      "x": 10.5
+    }, 
+    "stacks": [
+      {
+        "troop_id": "trp_recruit", 
+        "troop_name": "trp_recruit", 
+        "count": 10, 
+        "member_flags": {
+          "raw_value": 1, 
+          "decomposed": [
+            {
+              "hex": "0x1", 
+              "name": "pmf_is_prisoner", 
+              "value": 1
+            }
+          ], 
+          "hex": "0x1"
+        }, 
+        "is_prisoner": true
+      }, 
+      {
+        "troop_id": "trp_footman", 
+        "troop_name": "trp_footman", 
+        "count": 5, 
+        "member_flags": {
+          "raw_value": 0, 
+          "hex": "0x0"
+        }, 
+        "is_prisoner": false
+      }
+    ], 
+    "party_template": {
+      "name": "pt_village", 
+      "value": "pt_village"
+    }, 
+    "flags": {
+      "decomposed": [
+        {
+          "hex": "0x100", 
+          "name": "pf_besieging", 
+          "value": 256
+        }
+      ], 
+      "raw_flags_value": "257", 
+      "raw_flags_hex": "0x101", 
+      "flag_bits_only_hex": "0x100"
+    }, 
+    "personality": {
+      "raw_value": 40, 
+      "courage": {
+        "hex": "0x8", 
+        "name": "courage_neutral", 
+        "value": 8, 
+        "description": "neutral"
+      }, 
+      "hex": "0x28", 
+      "aggressiveness": {
+        "hex": "0x20", 
+        "name": "aggressiveness_medium", 
+        "value": 32, 
+        "level": 2
+      }
+    }, 
+    "id": "town_1", 
+    "icon": {
+      "hex": "0x1", 
+      "name": "icon_town", 
+      "value": 1
+    }
+  }, 
+  {
+    "direction": 0.0, 
+    "name": "Village One", 
+    "faction": {
+      "name": "fac_commoners", 
+      "value": "commoners"
+    }, 
+    "menu": {
+      "name": "no_menu", 
+      "value": 0
+    }, 
+    "ai_target": "town_1", 
+    "ai_behavior": {
+      "name": "ai_bhvr_travel_to_point", 
+      "value": "2"
+    }, 
+    "coordinates": {
+      "y": 2.0, 
+      "x": 1.0
+    }, 
+    "stacks": [], 
+    "party_template": {
+      "name": "pt_village", 
+      "value": "pt_village"
+    }, 
+    "flags": {
+      "raw_flags_value": "0", 
+      "raw_flags_hex": "0x0", 
+      "flag_bits_only_hex": "0x0"
+    }, 
+    "personality": {
+      "raw_value": 0, 
+      "hex": "0x0"
+    }, 
+    "id": "village_1", 
+    "icon": {
+      "hex": "0x0", 
+      "name": "icon_village", 
+      "value": 0
+    }
+  }
+]

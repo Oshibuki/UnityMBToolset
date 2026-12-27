@@ -18,7 +18,7 @@ Texture2D<float4> _Layer5;
 Texture2D<float4> _Layer6;
 Texture2D<float4> _Layer7;
 
-SamplerState sampler_Layer0;
+SamplerState linear_clamp_sampler;
 
 // Layer settings: x = opacity, y = blend mode, z = active (0/1), w = unused
 float4 _LayerSettings[8];
@@ -85,14 +85,14 @@ float4 SampleLayer(int index, float2 uv)
 {
     switch (index)
     {
-        case 0: return _Layer0.SampleLevel(sampler_Layer0, uv, 0);
-        case 1: return _Layer1.SampleLevel(sampler_Layer0, uv, 0);
-        case 2: return _Layer2.SampleLevel(sampler_Layer0, uv, 0);
-        case 3: return _Layer3.SampleLevel(sampler_Layer0, uv, 0);
-        case 4: return _Layer4.SampleLevel(sampler_Layer0, uv, 0);
-        case 5: return _Layer5.SampleLevel(sampler_Layer0, uv, 0);
-        case 6: return _Layer6.SampleLevel(sampler_Layer0, uv, 0);
-        case 7: return _Layer7.SampleLevel(sampler_Layer0, uv, 0);
+        case 0: return _Layer0.SampleLevel(linear_clamp_sampler, uv, 0);
+        case 1: return _Layer1.SampleLevel(linear_clamp_sampler, uv, 0);
+        case 2: return _Layer2.SampleLevel(linear_clamp_sampler, uv, 0);
+        case 3: return _Layer3.SampleLevel(linear_clamp_sampler, uv, 0);
+        case 4: return _Layer4.SampleLevel(linear_clamp_sampler, uv, 0);
+        case 5: return _Layer5.SampleLevel(linear_clamp_sampler, uv, 0);
+        case 6: return _Layer6.SampleLevel(linear_clamp_sampler, uv, 0);
+        case 7: return _Layer7.SampleLevel(linear_clamp_sampler, uv, 0);
         default: return float4(1, 1, 1, 1);
     }
 }

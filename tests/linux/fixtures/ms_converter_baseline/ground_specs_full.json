@@ -1,0 +1,48 @@
+[
+  {
+    "index": 0, 
+    "material": "ground_plain", 
+    "flags": {
+      "raw_value": 2, 
+      "decomposed": [
+        {
+          "hex": "0x2", 
+          "name": "gtf_dusty", 
+          "value": 2
+        }
+      ], 
+      "hex": "0x2", 
+      "symbolic": "gtf_dusty"
+    }, 
+    "ground_constant": "ground_plain", 
+    "uv_scale": 1.0, 
+    "id": "plain", 
+    "multitex_material": null
+  }, 
+  {
+    "index": 1, 
+    "color": {
+      "html_clamped": "#FFFFFF", 
+      "r": 1.4, 
+      "b": 1.4, 
+      "g": 1.4
+    }, 
+    "material": "ground_snow", 
+    "flags": {
+      "raw_value": 4, 
+      "decomposed": [
+        {
+          "hex": "0x4", 
+          "name": "gtf_has_color", 
+          "value": 4
+        }
+      ], 
+      "hex": "0x4", 
+      "symbolic": "gtf_has_color"
+    }, 
+    "ground_constant": "ground_snow", 
+    "uv_scale": 1.5, 
+    "id": "snow", 
+    "multitex_material": "multitex_snow"
+  }
+]

@@ -107,7 +107,7 @@ namespace MountAndBlade.ModdingToolkit
                 return result;
 
             var brfFolders = Directory.GetDirectories(resourcePath)
-                .Where(d => File.Exists(Path.Combine(d, "data.json")))
+                .Where(d => MBFileSystemUtil.FileExistsCaseInsensitive(d, "data.json"))
                 .ToList();
 
             // Track which textures we've already processed (a texture may be
@@ -119,7 +119,8 @@ namespace MountAndBlade.ModdingToolkit
                 string brfName = Path.GetFileName(brfFolder);
                 var referencedTexNames = GetReferencedTextureNames(brfFolder);
 
-                string texturesFolder = Path.Combine(brfFolder, "Textures");
+                string texturesFolder = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(brfFolder, "Textures")
+                                        ?? Path.Combine(brfFolder, "Textures");
 
                 foreach (string texName in referencedTexNames)
                 {
@@ -195,17 +196,22 @@ namespace MountAndBlade.ModdingToolkit
             var lookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             bool isNative = module.ID == "Native";
 
+            string mbPath = MBEditorManager.MbEditorSettings.MbPath;
             if (isNative)
             {
-                string nativeTexturesPath = Path.Combine(MBEditorManager.MbEditorSettings.MbPath, "Textures");
+                string nativeTexturesPath = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(mbPath, "Textures")
+                                            ?? Path.Combine(mbPath, "Textures");
                 AddDdsFiles(lookup, nativeTexturesPath);
             }
             else
             {
                 // For mods: only the module's own textures - native ones are already imported
-                string moduleTexturesPath = Path.Combine(
-                    MBEditorManager.MbEditorSettings.MbPath,
-                    "Modules", module.ID, "Textures");
+                string modulesDir = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(mbPath, "Modules")
+                                    ?? Path.Combine(mbPath, "Modules");
+                string moduleDir = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(modulesDir, module.ID)
+                                   ?? Path.Combine(modulesDir, module.ID);
+                string moduleTexturesPath = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(moduleDir, "Textures")
+                                            ?? Path.Combine(moduleDir, "Textures");
                 AddDdsFiles(lookup, moduleTexturesPath);
             }
 
@@ -216,7 +222,7 @@ namespace MountAndBlade.ModdingToolkit
         {
             if (!Directory.Exists(folder)) return;
 
-            foreach (string ddsFile in Directory.GetFiles(folder, "*.dds"))
+            foreach (string ddsFile in MBFileSystemUtil.GetFilesCaseInsensitive(folder, "*.dds"))
             {
                 string key = Path.GetFileNameWithoutExtension(ddsFile);
                 lookup[key] = ddsFile; // later entries override earlier (mod overrides native)
@@ -229,9 +235,9 @@ namespace MountAndBlade.ModdingToolkit
         private static HashSet<string> GetReferencedTextureNames(string brfFolder)
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            string dataJsonPath = Path.Combine(brfFolder, "data.json");
+            string dataJsonPath = MBFileSystemUtil.FindFileInDirectory(brfFolder, "data.json");
 
-            if (!File.Exists(dataJsonPath)) return names;
+            if (dataJsonPath == null) return names;
 
             try
             {

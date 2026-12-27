@@ -343,9 +343,9 @@ public static class MBTerrainRegenerator
         if (!ValidateHash(hash))
             return (false, "Invalid terrain hash");
         
-        string toolPath = MBPathHelpers.MBTerrainGeneratorToolPath();
-        if (!File.Exists(toolPath))
-            return (false, $"TerrainGenerator tool not found at: {toolPath}");
+        MBToolResolution toolResolution = MBToolResolver.Resolve(MBTool.TerrainGenerator);
+        if (!toolResolution.IsAvailable)
+            return (false, toolResolution.ErrorMessage);
         
         var decorator = terrain.GetComponent<MBTerrainDecorator>();
         string decoratorStatus = decorator != null ? "present" : "not found (optional)";

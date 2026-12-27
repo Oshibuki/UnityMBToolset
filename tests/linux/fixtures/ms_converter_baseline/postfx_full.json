@@ -1,0 +1,58 @@
+[
+  {
+    "params1": {
+      "luminance_max_scaler": 2.0, 
+      "luminance_average_scaler": 0.8, 
+      "hdr_exposure_scaler": 1.2, 
+      "hdr_range": 1.0, 
+      "raw": [
+        1.0, 
+        1.2, 
+        0.8, 
+        2.0
+      ]
+    }, 
+    "index": 0, 
+    "params3": {
+      "specular_coef": 0.1, 
+      "sun_color_coef": 1.0, 
+      "ambient_color_coef": 0.9, 
+      "reserved": 0.0, 
+      "raw": [
+        0.9, 
+        1.0, 
+        0.1, 
+        0.0
+      ]
+    }, 
+    "params2": {
+      "raw": [
+        0.5, 
+        0.6, 
+        0.7, 
+        0.8
+      ], 
+      "brightpass_post_power": 0.6, 
+      "blur_strength": 0.7, 
+      "brightpass_threshold": 0.5, 
+      "blur_amount": 0.8
+    }, 
+    "tonemap_operator": {
+      "name": "filmic", 
+      "value": 2
+    }, 
+    "flags": {
+      "raw_value": 1, 
+      "decomposed": [
+        {
+          "hex": "0x1", 
+          "name": "fxf_highhdr", 
+          "value": 1
+        }
+      ], 
+      "hex": "0x1", 
+      "symbolic": "fxf_highhdr"
+    }, 
+    "id": "pfx_default"
+  }
+]

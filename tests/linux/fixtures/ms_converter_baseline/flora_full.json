@@ -1,0 +1,81 @@
+[
+  {
+    "id": "flora_oak", 
+    "meshes": [
+      {
+        "tree_alternative": {
+          "note": "Alternative representation for distant trees (NOT FUNCTIONAL in Warband)", 
+          "collision": null, 
+          "mesh": null
+        }, 
+        "mesh_name": "mesh_oak", 
+        "collision_object": "bo_oak"
+      }
+    ], 
+    "flags": {
+      "raw_value": "2147554951172", 
+      "raw_hex": "0x1f404400004L", 
+      "terrain_conditions": [
+        {
+          "hex": "0x4", 
+          "name": "fkf_plain", 
+          "value": 4
+        }
+      ], 
+      "type_flags": [
+        {
+          "hex": "0x400000", 
+          "name": "fkf_tree", 
+          "value": 4194304
+        }, 
+        {
+          "hex": "0x4000000", 
+          "name": "fkf_has_colony_props", 
+          "value": 67108864
+        }
+      ], 
+      "density": {
+        "description": "Population density (higher = more flora instances)", 
+        "value": 500
+      }
+    }, 
+    "mesh_count": 1, 
+    "colony_properties": {
+      "threshold": 0.5, 
+      "radius": 3.0, 
+      "description": "Controls how flora clusters together"
+    }
+  }, 
+  {
+    "meshes": [
+      {
+        "mesh_name": "mesh_grass", 
+        "collision_object": null
+      }
+    ], 
+    "flags": {
+      "raw_value": "429497253896", 
+      "raw_hex": "0x6400080008L", 
+      "terrain_conditions": [
+        {
+          "hex": "0x8", 
+          "name": "fkf_steppe", 
+          "value": 8
+        }
+      ], 
+      "type_flags": [
+        {
+          "hex": "0x80000", 
+          "name": "fkf_grass", 
+          "value": 524288
+        }
+      ], 
+      "density": {
+        "description": "Population density (higher = more flora instances)", 
+        "value": 100
+      }
+    }, 
+    "mesh_count": 1, 
+    "id": "flora_grass"
+  }
+]

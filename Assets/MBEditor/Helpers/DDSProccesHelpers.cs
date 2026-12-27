@@ -1,45 +1,83 @@
-using UnityEngine;
-using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using UnityEditor;
+using UnityEngine;
 using Debug = UnityEngine.Debug;
 
 public static class DDSProccesHelpers
 {
     public static void FixMipmaps(string path, int expectedCount)
     {
-        string texconvPath = MBPathHelpers.TexConvPath();
-        if (!File.Exists(texconvPath))
+        MBToolResolution resolution = MBToolResolver.Resolve(MBTool.TexConv);
+        if (!resolution.IsAvailable)
         {
-            Debug.LogError("texconv.exe not found at: " + texconvPath);
+            Debug.LogError(resolution.ErrorMessage);
             return;
         }
 
-        string outputPath = Path.GetDirectoryName(path);
-
-        ProcessStartInfo processInfo = new ProcessStartInfo()
+        string outputPath = Path.GetDirectoryName(path) ?? "";
+        // texconv overwrites the file in place; make sure read-only inputs are writable (Linux-safe best effort).
+        MBFileSystemUtil.ClearReadOnlyAttribute(path);
+        MBFileSystemUtil.ClearReadOnlyAttribute(Path.Combine(outputPath, Path.GetFileName(path)));
+        var arguments = new[]
         {
-            FileName = texconvPath,
-            Arguments = $"-m {expectedCount} -keepcoverage 1.0 -y -o \"" + outputPath + "\" \"" + path + "\"",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(texconvPath)
+            "-m", expectedCount.ToString(CultureInfo.InvariantCulture),
+            "-keepcoverage", "1.0",
+            "-y",
+            "-o", outputPath,
+            path
         };
 
-        using (Process process = Process.Start(processInfo))
+        MBProcessResult result = MBProcessRunner.RunPath(
+            resolution.Path, arguments, Path.GetDirectoryName(resolution.Path), MBProcessRunner.DefaultTimeoutMs);
+
+        if (!result.Success)
         {
-            process.WaitForExit();
+            Debug.LogError($"Failed to fix DDS mipmaps for {Path.GetFileName(path)}: {result.ErrorMessage}");
+        }
+    }
+
+    /// <summary>
+    /// Converts a legacy uncompressed DDS (e.g. L16/R16 skybox or B5G5R5A1) to a
+    /// B8G8R8A8_UNORM DDS. Unity's IHV image importer accepts the BGRA8 legacy mask
+    /// layout (A8R8G8B8) but rejects RGBA8-masked uncompressed DDS files.
+    /// </summary>
+    public static void ConvertToBgra8(string path)
+    {
+        MBToolResolution resolution = MBToolResolver.Resolve(MBTool.TexConv);
+        if (!resolution.IsAvailable)
+        {
+            Debug.LogError(resolution.ErrorMessage);
+            return;
+        }
+
+        string outputPath = Path.GetDirectoryName(path) ?? "";
+        MBFileSystemUtil.ClearReadOnlyAttribute(path);
+        MBFileSystemUtil.ClearReadOnlyAttribute(Path.Combine(outputPath, Path.GetFileName(path)));
+
+        var arguments = new[]
+        {
+            "-f", "B8G8R8A8_UNORM",
+            "-y",
+            "-o", outputPath,
+            path
+        };
+
+        MBProcessResult result = MBProcessRunner.RunPath(
+            resolution.Path, arguments, Path.GetDirectoryName(resolution.Path), MBProcessRunner.DefaultTimeoutMs);
+
+        if (!result.Success)
+        {
+            Debug.LogError($"Failed to convert DDS format for {Path.GetFileName(path)}: {result.ErrorMessage}");
         }
     }
 
     public static void FixDimensions(string path, int width, int height)
     {
-        string texconvPath = MBPathHelpers.TexConvPath();
-        if (!File.Exists(texconvPath))
+        MBToolResolution resolution = MBToolResolver.Resolve(MBTool.TexConv);
+        if (!resolution.IsAvailable)
         {
-            Debug.LogError("texconv.exe not found at: " + texconvPath);
+            Debug.LogError(resolution.ErrorMessage);
             return;
         }
 
@@ -56,35 +94,31 @@ public static class DDSProccesHelpers
         Debug.LogWarning(
             $"Fixing dimensions for {Path.GetFileName(path)}: {width}x{height} -> {fixedWidth}x{fixedHeight}");
 
-        string outputPath = Path.GetDirectoryName(path);
+        string outputPath = Path.GetDirectoryName(path) ?? "";
+        MBFileSystemUtil.ClearReadOnlyAttribute(path);
+        MBFileSystemUtil.ClearReadOnlyAttribute(Path.Combine(outputPath, Path.GetFileName(path)));
 
-        // Run texconv to fix dimensions
-        string arguments = $"-w {fixedWidth} -h {fixedHeight} -keepcoverage 1.0 -y -o \"{outputPath}\" \"{path}\"";
-
-        ProcessStartInfo processInfo = new ProcessStartInfo()
+        var arguments = new[]
         {
-            FileName = texconvPath,
-            Arguments = arguments,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = Path.GetDirectoryName(texconvPath)
+            "-w", fixedWidth.ToString(CultureInfo.InvariantCulture),
+            "-h", fixedHeight.ToString(CultureInfo.InvariantCulture),
+            "-keepcoverage", "1.0",
+            "-y",
+            "-o", outputPath,
+            path
         };
 
-        using (Process process = Process.Start(processInfo))
+        MBProcessResult result = MBProcessRunner.RunPath(
+            resolution.Path, arguments, Path.GetDirectoryName(resolution.Path), MBProcessRunner.DefaultTimeoutMs);
+
+        if (result.Success)
         {
-            process.WaitForExit();
-            if (process.ExitCode == 0)
-            {
-                Debug.Log(
-                    $"DDS texture dimensions fixed: {Path.GetFileName(path)} (Dimensions: {fixedWidth}x{fixedHeight})");
-            }
-            else
-            {
-                string error = process.StandardError.ReadToEnd();
-                Debug.LogError($"Failed to fix DDS dimensions for {Path.GetFileName(path)}. Error: {error}");
-            }
+            Debug.Log(
+                $"DDS texture dimensions fixed: {Path.GetFileName(path)} (Dimensions: {fixedWidth}x{fixedHeight})");
+        }
+        else
+        {
+            Debug.LogError($"Failed to fix DDS dimensions for {Path.GetFileName(path)}: {result.ErrorMessage}");
         }
     }
 }

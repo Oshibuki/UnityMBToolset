@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Text;
 using UnityEngine;
@@ -36,77 +35,36 @@ public static class MBTerrainGeneratorHelpers
             return false;
         }
 
-        if (!File.Exists(MBPathHelpers.MBTerrainGeneratorToolPath()))
+        MBToolResolution resolution = MBToolResolver.Resolve(MBTool.TerrainGenerator);
+        if (!resolution.IsAvailable)
         {
-            Debug.LogError($"TerrainGenerator tool not found at path: {MBPathHelpers.MBTerrainGeneratorToolPath()}");
+            Debug.LogError(resolution.ErrorMessage);
             return false;
         }
 
-        // Arguments: "<flora_db_path>" "<hash>" --flora --flora-json --flora-db "<output_directory>"
-        string arguments = $"\"{outputDirectory}\" \"{hash}\" --flora --flora-json --flora-db \"{floraDbPath}\"";
-        
-        Debug.Log(arguments);
-        return RunProcess(MBPathHelpers.MBTerrainGeneratorToolPath(), arguments);
-    }
-
-    /// <summary>
-    /// Runs an external process with the specified tool path and arguments.
-    /// </summary>
-    private static bool RunProcess(string toolPath, string arguments)
-    {
-        try
+        // Arguments: <output_directory> <hash> --flora --flora-json --flora-db <flora_db_path>
+        var arguments = new[]
         {
-            Process process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = toolPath,
-                    Arguments = arguments,
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true,
-                }
-            };
+            outputDirectory,
+            hash,
+            "--flora",
+            "--flora-json",
+            "--flora-db",
+            floraDbPath
+        };
 
-            StringBuilder outputBuilder = new StringBuilder();
-            StringBuilder errorBuilder = new StringBuilder();
+        Debug.Log(string.Join(" ", arguments));
 
-            process.OutputDataReceived += (sender, args) =>
-            {
-                if (args.Data != null) outputBuilder.AppendLine(args.Data);
-            };
+        MBProcessResult result = MBProcessRunner.RunPath(resolution.Path, arguments, null, MBProcessRunner.DefaultTimeoutMs);
 
-            process.ErrorDataReceived += (sender, args) =>
-            {
-                if (args.Data != null) errorBuilder.AppendLine(args.Data);
-            };
-
-            process.Start();
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-            process.WaitForExit();
-
-            if (process.ExitCode == 0)
-            {
-                Debug.Log($"TerrainGenerator completed successfully.\nOutput:\n{outputBuilder}");
-                return true;
-            }
-            else
-            {
-                Debug.LogError($"TerrainGenerator failed with exit code {process.ExitCode}");
-                if (errorBuilder.Length > 0)
-                {
-                    Debug.LogError($"Errors:\n{errorBuilder}");
-                }
-                return false;
-            }
-        }
-        catch (Exception ex)
+        if (result.Success)
         {
-            Debug.LogError($"Exception while running TerrainGenerator: {ex.Message}");
-            return false;
+            Debug.Log($"TerrainGenerator completed successfully.\nOutput:\n{result.StandardOutput}");
+            return true;
         }
+
+        Debug.LogError($"TerrainGenerator failed: {result.ErrorMessage}");
+        return false;
     }
 
     /// <summary>
@@ -313,9 +271,9 @@ public static class MBTerrainGeneratorHelpers
 
     static int ExtractBits(string hexBlock, int shift, int numBits)
     {
-        int blockValue = Convert.ToInt32(hexBlock, 16);
-        int mask = (1 << numBits) - 1;
-        return (blockValue >> shift) & mask;
+        uint blockValue = Convert.ToUInt32(hexBlock, 16);
+        uint mask = numBits >= 32 ? uint.MaxValue : (1u << numBits) - 1u;
+        return (int)((blockValue >> shift) & mask);
     }
 
     public struct TerrainGeometryData

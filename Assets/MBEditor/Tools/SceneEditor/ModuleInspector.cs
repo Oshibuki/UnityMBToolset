@@ -23,8 +23,7 @@ public static class ModuleInspector
 
         foreach (var directory in directories)
         {
-            string moduleIniPath = Path.Combine(directory, "module.ini");
-            if (File.Exists(moduleIniPath))
+            if (MBFileSystemUtil.FileExistsCaseInsensitive(directory, "module.ini"))
             {
                 modulePaths.Add(directory);
             }

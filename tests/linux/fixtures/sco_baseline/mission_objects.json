@@ -1,0 +1,31 @@
+[
+  {
+    "type": "prop",
+    "id": 5,
+    "garbage": "0x1337",
+    "rotation_matrix": [
+      [1.0, 0.0, 0.0],
+      [0.0, 1.0, 0.0],
+      [0.0, 0.0, 1.0]
+    ],
+    "pos": [1.5, 2.25, -3.0],
+    "str": "prop_barrel",
+    "entry_no": 0,
+    "menu_entry_no": 0
+  },
+  {
+    "type": "prop",
+    "id": 7,
+    "garbage": "0x1338",
+    "rotation_matrix": [
+      [0.0, 1.0, 0.0],
+      [-1.0, 0.0, 0.0],
+      [0.0, 0.0, 1.0]
+    ],
+    "pos": [10.0, 20.0, 30.0],
+    "str": "prop_bush",
+    "entry_no": 2,
+    "menu_entry_no": 1,
+    "scale": [1.5, 2.0, 1.5]
+  }
+]

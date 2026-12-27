@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEngine;
 
@@ -12,50 +13,80 @@ public static class MBPathHelpers
     } 
     public static string FullToUnityPath(string path)
     {
-        return path.Replace(Application.dataPath, "Assets");
+        if (string.IsNullOrEmpty(path))
+            return path;
+
+        string normalized = path.Replace('\\', '/');
+        string dataPath = Application.dataPath.Replace('\\', '/').TrimEnd('/');
+
+        if (string.Equals(normalized, dataPath, StringComparison.OrdinalIgnoreCase))
+            return "Assets";
+
+        if (normalized.StartsWith(dataPath + "/", StringComparison.OrdinalIgnoreCase))
+            return "Assets" + normalized.Substring(dataPath.Length);
+
+        return normalized;
     }
     
     public static string ConvertToUnityPath(string assetPath)
     {
-        assetPath = Path.GetFullPath(assetPath).Replace('\\', '/');
-        string dataPath = Path.GetFullPath(Application.dataPath).Replace('\\', '/');
-        return "Assets" + assetPath.Substring(dataPath.Length);
+        if (string.IsNullOrEmpty(assetPath))
+            return assetPath;
+
+        // Mixed separators: normalize before resolving so Windows-style paths work on Linux too.
+        string normalizedInput = assetPath.Replace('\\', '/');
+
+        if (normalizedInput == "Assets" || normalizedInput.StartsWith("Assets/", StringComparison.Ordinal))
+            return normalizedInput;
+
+        string fullPath = Path.GetFullPath(normalizedInput).Replace('\\', '/');
+        string dataPath = Path.GetFullPath(Application.dataPath.Replace('\\', '/')).Replace('\\', '/').TrimEnd('/');
+
+        if (string.Equals(fullPath, dataPath, StringComparison.OrdinalIgnoreCase))
+            return "Assets";
+
+        if (fullPath.StartsWith(dataPath + "/", StringComparison.OrdinalIgnoreCase))
+            return "Assets" + fullPath.Substring(dataPath.Length);
+
+        return fullPath;
     }
     
     #region ExternalTools
 
     public static string TexConvPath()
     {
-        return $"{Application.dataPath}/MBEditor/ExternalTools/texconv.exe";
+        return MBToolResolver.Resolve(MBTool.TexConv).Path;
     }
     
-    public static string MBDataJsonConverterPath()
-    {
-        return $"{Application.dataPath}/MBEditor/ExternalTools/mb_data_to_json.exe";
-    }
+    /// <summary>Legacy folder containing Windows converters; prefer MSConverterToolPath().</summary>
     public static string MBDataBaseJsonConvertersPath()
     {
         return $"{Application.dataPath}/MBEditor/ExternalTools/Converters";
     }
+
+    public static string MSConverterToolPath()
+    {
+        return MBToolResolver.Resolve(MBTool.MsConverter).Path;
+    }
     
     public static string MBScoUnpackToolPath()
     {
-        return Application.dataPath + "/MBEditor/ExternalTools/MabScoTools/mab_sco_unpack.exe";
+        return MBToolResolver.Resolve(MBTool.MBScoUnpack).Path;
     }
     
     public static string MBScoRepackToolPath()
     {
-        return Application.dataPath + "/MBEditor/ExternalTools/MabScoTools/mab_sco_repack.exe";
+        return MBToolResolver.Resolve(MBTool.MBScoRepack).Path;
     }
     
     public static string MBTerrainGeneratorToolPath()
     {
-        return $"{Application.dataPath}/MBEditor/ExternalTools/TerrainGenerator/TerrainGenerator.exe";
+        return MBToolResolver.Resolve(MBTool.TerrainGenerator).Path;
     }
     
     public static string BRFSyncToolPath()
     {
-        return $"{Application.dataPath}/MBEditor/ExternalTools/BrfSync/brf_sync.exe";
+        return MBToolResolver.Resolve(MBTool.BrfSync).Path;
     }
 
     #endregion

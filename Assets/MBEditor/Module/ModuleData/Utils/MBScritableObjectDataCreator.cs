@@ -84,56 +84,93 @@ namespace MountAndBlade.Data.Editor
 
             foreach (string filePath in jsonFiles)
             {
-                DetectedJsonFile detected = new DetectedJsonFile
-                {
-                    filePath = filePath,
-                    shouldImport = true
-                };
-
-                // Try to detect file type
-                string fileName = Path.GetFileName(filePath).ToLower();
-                bool typeDetected = false;
-
-                foreach (var importer in _availableImporters.Values)
-                {
-                    foreach (string pattern in importer.patterns)
-                    {
-                        if (fileName.Contains(pattern.ToLower()))
-                        {
-                            detected.detectedType = importer.name;
-                            detected.status = FileStatus.Ready;
-                            detected.statusMessage = "Ready to import";
-                            typeDetected = true;
-                            break;
-                        }
-                    }
-
-                    if (typeDetected) break;
-                }
-
-                if (!typeDetected)
-                {
-                    detected.detectedType = "Unknown";
-                    detected.status = FileStatus.Warning;
-                    detected.statusMessage = "Unknown file type";
-                }
-
-                _detectedFiles.Add(detected);
+                _detectedFiles.Add(DetectJsonFile(filePath));
             }
+        }
+
+        private DetectedJsonFile DetectJsonFile(string filePath)
+        {
+            DetectedJsonFile detected = new DetectedJsonFile
+            {
+                filePath = filePath,
+                shouldImport = true
+            };
+
+            // Try to detect file type
+            string fileName = Path.GetFileName(filePath).ToLowerInvariant();
+            bool typeDetected = false;
+
+            foreach (var importer in _availableImporters.Values)
+            {
+                foreach (string pattern in importer.patterns)
+                {
+                    if (fileName.Contains(pattern.ToLowerInvariant()))
+                    {
+                        detected.detectedType = importer.name;
+                        detected.status = FileStatus.Ready;
+                        detected.statusMessage = "Ready to import";
+                        typeDetected = true;
+                        break;
+                    }
+                }
+
+                if (typeDetected) break;
+            }
+
+            if (!typeDetected)
+            {
+                detected.detectedType = "Unknown";
+                detected.status = FileStatus.Warning;
+                detected.statusMessage = "Unknown file type";
+            }
+
+            return detected;
+        }
+
+        /// <summary>
+        /// Dialog-free programmatic JSON import for automated pipelines and tests.
+        /// Reuses the same decoder and ScriptableObject creation path as the editor window.
+        /// Returns the number of ScriptableObject assets created or updated.
+        /// </summary>
+        public static int ImportJsonFileIntoModule(string filePath, MBModule moduleData, bool clearExisting = false)
+        {
+            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath) || moduleData == null)
+                return 0;
+
+            var creator = new MBScritableObjectDataCreator();
+            creator.InitializeImporters(moduleData);
+            creator.CreateDirectories();
+
+            if (clearExisting)
+                creator.CleanModuleData(moduleData);
+
+            creator._lastImportStats = new ImportStats();
+
+            DetectedJsonFile detected = creator.DetectJsonFile(filePath);
+            if (detected == null || !creator._availableImporters.ContainsKey(detected.detectedType))
+                return 0;
+
+            creator._availableImporters[detected.detectedType].importAction(filePath, moduleData);
+
+            EditorUtility.SetDirty(moduleData);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            return creator._lastImportStats.Total;
         }
 
         // IMPORT OPERATIONS
 
-        public void ImportAllFiles()
+        public void ImportAllFiles(bool showDialogs = true)
         {
             foreach (var file in _detectedFiles)
             {
                 file.shouldImport = true;
             }
 
-            ImportSelectedFiles();
+            ImportSelectedFiles(showDialogs);
         }
-        private void ImportSelectedFiles()
+        private void ImportSelectedFiles(bool showDialogs = true)
         {
             if (_targetModuleData == null)
             {
@@ -197,19 +234,33 @@ namespace MountAndBlade.Data.Editor
 
             EditorUtility.ClearProgressBar();
 
+            string summary = failCount > 0
+                ? $"Imported {successCount} files successfully. {failCount} files failed.\n" +
+                  $"Module '{_targetModuleData.ID}' entries: {_lastImportStats.GetSummary()}"
+                : $"Successfully imported {successCount} files! Module '{_targetModuleData.ID}' entries: " +
+                  _lastImportStats.GetSummary();
+
             if (failCount > 0)
-            {
-                EditorUtility.DisplayDialog("Import Completed with Errors",
-                    $"Imported {successCount} files successfully.\n{failCount} files failed.\n\n" +
-                    $"Module '{_targetModuleData.ID}' now contains {_targetModuleData.ID} entries.\n\n" +
-                    "Check the import log for details.", "OK");
-            }
+                Debug.LogWarning($"[MBScritableObjectDataCreator] {summary}");
             else
+                Debug.Log($"[MBScritableObjectDataCreator] {summary}");
+
+            if (showDialogs)
             {
-                EditorUtility.DisplayDialog("Import Complete",
-                    $"Successfully imported {successCount} files!\n\n" +
-                    $"Module '{_targetModuleData.ID}' now contains {_targetModuleData.ID} entries.\n\n" +
-                    _lastImportStats.GetSummary(), "OK");
+                if (failCount > 0)
+                {
+                    EditorUtility.DisplayDialog("Import Completed with Errors",
+                        $"Imported {successCount} files successfully.\n{failCount} files failed.\n\n" +
+                        $"Module '{_targetModuleData.ID}' now contains {_targetModuleData.ID} entries.\n\n" +
+                        "Check the import log for details.", "OK");
+                }
+                else
+                {
+                    EditorUtility.DisplayDialog("Import Complete",
+                        $"Successfully imported {successCount} files!\n\n" +
+                        $"Module '{_targetModuleData.ID}' now contains {_targetModuleData.ID} entries.\n\n" +
+                        _lastImportStats.GetSummary(), "OK");
+                }
             }
         }
 
@@ -513,12 +564,13 @@ namespace MountAndBlade.Data.Editor
                 // Sanitize asset name
                  assetName = SanitizeFileName(assetName);
 
-                // Normalize path separators and create asset path
+                // Normalize path separators and create a Unity-relative asset path
                 folderPath = NormalizePath(folderPath);
                 string assetPath = $"{folderPath}/{assetName}.asset";
+                string unityPath = MBPathHelpers.ConvertToUnityPath(assetPath);
 
                 // Check if asset already exists
-                TAsset asset = AssetDatabase.LoadAssetAtPath<TAsset>(assetPath);
+                TAsset asset = AssetDatabase.LoadAssetAtPath<TAsset>(unityPath);
                 bool isNew = asset == null;
 
                 if (isNew)
@@ -531,7 +583,6 @@ namespace MountAndBlade.Data.Editor
 
                 if (isNew)
                 {
-                    string unityPath = assetPath.Replace(Application.dataPath, "Assets");
                     AssetDatabase.CreateAsset(asset, unityPath);
                 }
                 else

@@ -1,0 +1,56 @@
+[
+  {
+    "outer_terrain_border": "outer_plain", 
+    "chest_troops": [
+      "trp_recruit"
+    ], 
+    "mesh_name": "mesh_scene_town", 
+    "min_pos": {
+      "y": 0.0, 
+      "x": 0.0
+    }, 
+    "water_level": 0.5, 
+    "body_name": "body_town", 
+    "terrain_code": 12345, 
+    "flags": {
+      "raw_value": 10, 
+      "decomposed": [
+        {
+          "hex": "0x2", 
+          "name": "sf_clouds", 
+          "value": 2
+        }, 
+        {
+          "hex": "0x8", 
+          "name": "sf_water", 
+          "value": 8
+        }
+      ], 
+      "hex": "0xa"
+    }, 
+    "max_pos": {
+      "y": 100.0, 
+      "x": 100.0
+    }, 
+    "id": "scene_town_1"
+  }, 
+  {
+    "mesh_name": "mesh_scene_village", 
+    "min_pos": {
+      "y": -20.0, 
+      "x": -10.0
+    }, 
+    "water_level": 0.0, 
+    "body_name": "body_village", 
+    "terrain_code": 0, 
+    "flags": {
+      "raw_value": 0, 
+      "hex": "0x0"
+    }, 
+    "max_pos": {
+      "y": 20.0, 
+      "x": 10.0
+    }, 
+    "id": "scene_village_1"
+  }
+]

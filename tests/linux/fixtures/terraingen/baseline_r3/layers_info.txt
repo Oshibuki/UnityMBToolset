@@ -1,0 +1,21 @@
+Terrain Layers Configuration
+=============================
+Region Type: 3
+Barrenness: 0.19
+Vegetation: 0.5
+
+Layer 0 (tlt_rock): gray_stone (groundSpecNo=0)
+Layer 1 (tlt_earth): earth (groundSpecNo=5)
+Layer 2 (tlt_green): turf (groundSpecNo=2)
+Layer 3 (tlt_riverbed): pebbles (groundSpecNo=8)
+Layer 4 (paint): none (groundSpecNo=-1)
+Layer 5 (paint): none (groundSpecNo=-1)
+Layer 6 (paint): none (groundSpecNo=-1)
+Layer 7 (paint): none (groundSpecNo=-1)
+Layer 8 (paint): none (groundSpecNo=-1)
+Layer 9 (paint): none (groundSpecNo=-1)
+Layer 10 (paint): none (groundSpecNo=-1)
+Layer 11 (paint): none (groundSpecNo=-1)
+Layer 12 (paint): none (groundSpecNo=-1)
+Layer 13 (paint): none (groundSpecNo=-1)
+Layer 14 (paint): none (groundSpecNo=-1)

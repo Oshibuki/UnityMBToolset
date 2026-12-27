@@ -1,0 +1,46 @@
+[
+  {
+    "scene_prop_type": {
+      "hex": "0x1", 
+      "name": "sokf_type_container", 
+      "value": 1
+    }, 
+    "property_flags": {
+      "raw_flags_value": 668161, 
+      "raw_flags_hex": "0xa3201", 
+      "property_bits_only_hex": "0x0"
+    }, 
+    "mesh_name": "mesh_barrel", 
+    "triggers": {
+      "has_triggers": true, 
+      "trigger_count": 1, 
+      "raw_code": "[\n        (ti_on_scene_prop_init, [(play_sound, snd_click)])\n    ]", 
+      "parsed_triggers": [
+        {
+          "type": "inline_trigger", 
+          "raw_code": "(ti_on_scene_prop_init, [(play_sound, snd_click)])", 
+          "trigger_type": "ti_on_scene_prop_init"
+        }
+      ]
+    }, 
+    "use_time": 10, 
+    "physics_name": "bo_barrel", 
+    "hit_points": 50, 
+    "id": "prop_barrel"
+  }, 
+  {
+    "scene_prop_type": {
+      "hex": "0x2", 
+      "name": "sokf_type_flora", 
+      "value": 2
+    }, 
+    "property_flags": {
+      "raw_flags_value": 2, 
+      "raw_flags_hex": "0x2", 
+      "property_bits_only_hex": "0x0"
+    }, 
+    "id": "prop_bush", 
+    "mesh_name": "mesh_bush", 
+    "physics_name": ""
+  }
+]

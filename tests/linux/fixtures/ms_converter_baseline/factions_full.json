@@ -1,0 +1,87 @@
+[
+  {
+    "name": "Kingdom One", 
+    "ranks": [
+      {
+        "index": 0, 
+        "name": "King"
+      }, 
+      {
+        "index": 1, 
+        "name": "Lord"
+      }
+    ], 
+    "coherence": 5, 
+    "relations": [
+      {
+        "faction_id": "kingdom_2", 
+        "relation_description": "Friendly (0.5-0.9)", 
+        "relation_value": 0.5, 
+        "faction_name": "Unknown"
+      }, 
+      {
+        "faction_id": "commoners", 
+        "relation_description": "Hostile (-0.9 to -0.5)", 
+        "relation_value": -0.9, 
+        "faction_name": "Commoners"
+      }
+    ], 
+    "color": {
+      "rgb": [
+        255, 
+        0, 
+        0
+      ], 
+      "html": "#FF0000", 
+      "hex": "0xFF0000"
+    }, 
+    "flags": {
+      "raw_value": 12804, 
+      "max_player_rating": {
+        "original_rating": 50, 
+        "encoded_value": 50, 
+        "note": "Created via max_player_rating(50)"
+      }, 
+      "hex": "0x3204", 
+      "flags": [
+        {
+          "hex": "0x4", 
+          "name": "ff_kingdom", 
+          "value": 4
+        }
+      ]
+    }, 
+    "id": "kingdom_1"
+  }, 
+  {
+    "name": "Commoners", 
+    "ranks": [
+      {
+        "index": 0, 
+        "name": "Elder"
+      }
+    ], 
+    "coherence": 0, 
+    "color": {
+      "rgb": [
+        0, 
+        255, 
+        0
+      ], 
+      "html": "#00FF00", 
+      "hex": "0x00FF00"
+    }, 
+    "flags": {
+      "raw_value": 1, 
+      "hex": "0x1", 
+      "flags": [
+        {
+          "hex": "0x1", 
+          "name": "ff_always_hide_label", 
+          "value": 1
+        }
+      ]
+    }, 
+    "id": "commoners"
+  }
+]

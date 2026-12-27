@@ -183,12 +183,10 @@ namespace MountAndBlade.ModdingToolkit
             if (!Directory.Exists(exportPath))
                 Directory.CreateDirectory(exportPath);
 
-            string converterFolder = MBPathHelpers.MBDataBaseJsonConvertersPath();
-            string exePath = Path.Combine(converterFolder, "ms_converter.exe");
-
-            if (!File.Exists(exePath))
+            MBToolResolution converterResolution = MBToolResolver.Resolve(MBTool.MsConverter);
+            if (!converterResolution.IsAvailable)
             {
-                Debug.LogError($"ms_converter.exe not found: {exePath}");
+                Debug.LogError(converterResolution.ErrorMessage);
                 return 0;
             }
 
@@ -199,38 +197,26 @@ namespace MountAndBlade.ModdingToolkit
             {
                 EditorUtility.DisplayProgressBar("JSON Sync", $"Running {converterName} converter...", 0.3f);
 
-                var startInfo = new System.Diagnostics.ProcessStartInfo
+                var arguments = new[]
                 {
-                    FileName = exePath,
-                    Arguments = $"--converter {converterName} --source \"{moduleSystemPath}\" --output \"{exportPath}\" --quiet",
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true
+                    "--converter", converterName,
+                    "--source", moduleSystemPath,
+                    "--output", exportPath,
+                    "--quiet"
                 };
 
-                string stdout, stderr;
-                int exitCode;
+                MBProcessResult processResult = MBProcessRunner.RunPath(
+                    converterResolution.Path, arguments, null, 60000);
 
-                using (var process = System.Diagnostics.Process.Start(startInfo))
+                if (processResult.TimedOut)
                 {
-                    var stderrTask = process.StandardError.ReadToEndAsync();
-                    stdout = process.StandardOutput.ReadToEnd();
-
-                    if (!process.WaitForExit(60_000)) // 60s timeout
-                    {
-                        process.Kill();
-                        Debug.LogError($"Converter {converterName} timed out after 60s - killed.");
-                        return 0;
-                    }
-
-                    stderr = stderrTask.Result;
-                    exitCode = process.ExitCode;
+                    Debug.LogError($"Converter {converterName} timed out after 60s - killed: {processResult.ErrorMessage}");
+                    return 0;
                 }
 
-                if (exitCode != 0)
+                if (!processResult.Success)
                 {
-                    Debug.LogError($"Converter {converterName} failed (exit code {exitCode}):\n{stderr}\n{stdout}");
+                    Debug.LogError($"Converter {converterName} failed: {processResult.ErrorMessage}");
                     return 0;
                 }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using UnityEngine;
@@ -6,7 +7,7 @@ using Debug = UnityEngine.Debug;
 
 /// <summary>
 /// Static helper class for M&B SCO (Scene Object) packing operations.
-/// Wraps the mab_sco_repack.exe tool with a clean API.
+/// Wraps the mab_sco_repack tool through MBToolResolver / MBProcessRunner with a clean API.
 /// </summary>
 public static class MBSCOHelpers
 {
@@ -176,90 +177,81 @@ public static class MBSCOHelpers
         
         try
         {
-            string args = BuildCommandArgs(settings);
-            
-            ProcessStartInfo startInfo = new ProcessStartInfo
+            List<string> args = BuildCommandArgList(settings);
+            string workingDirectory = string.IsNullOrEmpty(settings.inputFolder)
+                ? null
+                : Path.GetDirectoryName(Path.GetFullPath(settings.inputFolder));
+
+            Debug.Log($"[MBSCOHelpers] Running: {settings.repackExePath} {FormatArgsForLog(args)}");
+
+            MBProcessResult result = MBProcessRunner.RunPath(settings.repackExePath, args, workingDirectory);
+
+            if (!result.Success)
             {
-                FileName = settings.repackExePath,
-                Arguments = args,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-                WorkingDirectory = Path.GetDirectoryName(settings.inputFolder)
-            };
-            
-            Debug.Log($"[MBSCOHelpers] Running: {settings.repackExePath} {args}");
-            
-            using (Process process = new Process())
-            {
-                process.StartInfo = startInfo;
-                process.Start();
-                
-                string stdout = process.StandardOutput.ReadToEnd();
-                string stderr = process.StandardError.ReadToEnd();
-                
-                process.WaitForExit();
-                
-                if (process.ExitCode != 0)
+                int exitCode = result.Started ? result.ExitCode : -1;
+                string errorMessage = exitCode switch
                 {
-                    string errorMessage = process.ExitCode switch
-                    {
-                        1 => "Input folder does not exist or is invalid",
-                        2 => "Layer image dimensions don't match - all layer_*.pgm files must have the same width/height",
-                        4 => "Non-manifold edge detected in AI mesh",
-                        69 => "Donor file data is missing",
-                        _ => $"Unknown error (exit code {process.ExitCode})"
-                    };
-                    
-                    string errorDetails = $"Repack failed: {errorMessage}";
-                    if (!string.IsNullOrEmpty(stdout))
-                        errorDetails += $"\n\nTool Output:\n{stdout}";
-                    if (!string.IsNullOrEmpty(stderr))
-                        errorDetails += $"\n\nStdErr:\n{stderr}";
-                    
-                    Debug.LogError($"[MBSCOHelpers] {errorDetails}");
-                    
-                    return SCORepackResult.Failure(
-                        errorMessage,
-                        process.ExitCode,
-                        stderr);
-                }
-                
-                // Post-process: copy to destination
-                string copiedTo = null;
-                if (settings.copyToDestination && 
-                    !string.IsNullOrEmpty(settings.destinationFolder) &&
-                    Directory.Exists(settings.destinationFolder) &&
-                    File.Exists(settings.outputSCOPath))
-                {
-                    copiedTo = Path.Combine(settings.destinationFolder, 
-                        Path.GetFileName(settings.outputSCOPath));
-                    
-                    bool copied = TryCopyFile(settings.outputSCOPath, copiedTo, out string copyError);
-                    if (copied)
-                    {
-                        Debug.Log($"[MBSCOHelpers] Copied to: {copiedTo}");
-                    }
-                    else
-                    {
-                        Debug.LogWarning($"[MBSCOHelpers] Could not copy to destination: {copyError}");
-                        copiedTo = null;
-                    }
-                }
-                
-                // Open folder if requested
-                if (settings.openFolderAfter)
-                {
-                    string folderToOpen = !string.IsNullOrEmpty(copiedTo) 
-                        ? Path.GetDirectoryName(copiedTo) 
-                        : Path.GetDirectoryName(settings.outputSCOPath);
-                    
-                    OpenFolder(folderToOpen);
-                }
-                
-                return SCORepackResult.Success(settings.outputSCOPath, stdout, copiedTo);
+                    1 => "Input folder does not exist or is invalid",
+                    2 => "Layer image dimensions don't match - all layer_*.pgm files must have the same width/height",
+                    4 => "Non-manifold edge detected in AI mesh",
+                    69 => "Donor file data is missing",
+                    _ => $"Unknown error (exit code {exitCode})"
+                };
+
+                if (!result.Started || result.TimedOut)
+                    errorMessage = result.ErrorMessage;
+
+                string errorDetails = $"Repack failed: {errorMessage}";
+                if (!string.IsNullOrEmpty(result.StandardOutput))
+                    errorDetails += $"\n\nTool Output:\n{result.StandardOutput}";
+                if (!string.IsNullOrEmpty(result.StandardError))
+                    errorDetails += $"\n\nStdErr:\n{result.StandardError}";
+                if (!string.IsNullOrEmpty(result.ErrorMessage) && !errorDetails.Contains(result.ErrorMessage))
+                    errorDetails += $"\n\nRunner:\n{result.ErrorMessage}";
+
+                Debug.LogError($"[MBSCOHelpers] {errorDetails}");
+
+                return SCORepackResult.Failure(
+                    errorMessage,
+                    exitCode,
+                    result.StandardError);
             }
+
+            string stdout = result.StandardOutput;
+
+            // Post-process: copy to destination
+            string copiedTo = null;
+            if (settings.copyToDestination &&
+                !string.IsNullOrEmpty(settings.destinationFolder) &&
+                Directory.Exists(settings.destinationFolder) &&
+                File.Exists(settings.outputSCOPath))
+            {
+                copiedTo = Path.Combine(settings.destinationFolder,
+                    Path.GetFileName(settings.outputSCOPath));
+                
+                bool copied = TryCopyFile(settings.outputSCOPath, copiedTo, out string copyError);
+                if (copied)
+                {
+                    Debug.Log($"[MBSCOHelpers] Copied to: {copiedTo}");
+                }
+                else
+                {
+                    Debug.LogWarning($"[MBSCOHelpers] Could not copy to destination: {copyError}");
+                    copiedTo = null;
+                }
+            }
+            
+            // Open folder if requested
+            if (settings.openFolderAfter)
+            {
+                string folderToOpen = !string.IsNullOrEmpty(copiedTo)
+                    ? Path.GetDirectoryName(copiedTo)
+                    : Path.GetDirectoryName(settings.outputSCOPath);
+                
+                OpenFolder(folderToOpen);
+            }
+            
+            return SCORepackResult.Success(settings.outputSCOPath, stdout, copiedTo);
         }
         catch (Exception ex)
         {
@@ -297,60 +289,63 @@ public static class MBSCOHelpers
     public static SCORepackResult Unpack(string unpackExePath, string inputScoFile, string outputFolder = null)
     {
         if (string.IsNullOrEmpty(unpackExePath))
+        {
+            Debug.LogError("[MBSCOHelpers] Unpack failed: executable path is not set.");
             return SCORepackResult.Failure("Unpack executable path is not set");
+        }
         
         if (!File.Exists(unpackExePath))
+        {
+            Debug.LogError($"[MBSCOHelpers] Unpack failed: executable not found: {unpackExePath}");
             return SCORepackResult.Failure($"Unpack executable not found: {unpackExePath}");
+        }
         
         if (string.IsNullOrEmpty(inputScoFile))
+        {
+            Debug.LogError("[MBSCOHelpers] Unpack failed: input SCO file is not set.");
             return SCORepackResult.Failure("Input SCO file is not set");
+        }
         
         if (!File.Exists(inputScoFile))
+        {
+            Debug.LogError($"[MBSCOHelpers] Unpack failed: input SCO file not found: {inputScoFile}");
             return SCORepackResult.Failure($"Input SCO file not found: {inputScoFile}");
+        }
         
         try
         {
-            // Build arguments: mab_sco_unpack.exe <input.sco> [output_folder]
-            string args = $"\"{inputScoFile}\"";
+            // Build arguments: mab_sco_unpack <input.sco> [output_folder]
+            var args = new List<string> { inputScoFile };
             if (!string.IsNullOrEmpty(outputFolder))
             {
                 Directory.CreateDirectory(outputFolder);
-                args += $" \"{outputFolder}\"";
+                args.Add(outputFolder);
             }
-            
-            ProcessStartInfo startInfo = new ProcessStartInfo
+
+            string workingDirectory = Path.GetDirectoryName(Path.GetFullPath(inputScoFile));
+
+            Debug.Log($"[MBSCOHelpers] Unpacking: {unpackExePath} {FormatArgsForLog(args)}");
+
+            MBProcessResult result = MBProcessRunner.RunPath(unpackExePath, args, workingDirectory);
+
+            if (!result.Success)
             {
-                FileName = unpackExePath,
-                Arguments = args,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-                WorkingDirectory = Path.GetDirectoryName(inputScoFile)
-            };
-            
-            Debug.Log($"[MBSCOHelpers] Unpacking: {unpackExePath} {args}");
-            
-            using (Process process = new Process())
-            {
-                process.StartInfo = startInfo;
-                process.Start();
-                
-                string stdout = process.StandardOutput.ReadToEnd();
-                string stderr = process.StandardError.ReadToEnd();
-                
-                process.WaitForExit();
-                
-                if (process.ExitCode != 0)
-                {
-                    return SCORepackResult.Failure(
-                        $"Unpack failed with exit code {process.ExitCode}",
-                        process.ExitCode,
-                        stderr);
-                }
-                
-                return SCORepackResult.Success(outputFolder ?? Path.GetDirectoryName(inputScoFile), stdout);
+                int exitCode = result.Started ? result.ExitCode : -1;
+                string message = result.Started && !result.TimedOut
+                    ? $"Unpack failed with exit code {exitCode}"
+                    : result.ErrorMessage;
+
+                string errorDetails = $"Unpack failed: {message}";
+                if (!string.IsNullOrEmpty(result.ErrorMessage) && !errorDetails.Contains(result.ErrorMessage))
+                    errorDetails += $"\n{result.ErrorMessage}";
+                if (!string.IsNullOrEmpty(result.StandardError) && !errorDetails.Contains(result.StandardError))
+                    errorDetails += $"\nStdErr:\n{result.StandardError}";
+                Debug.LogError($"[MBSCOHelpers] {errorDetails}");
+
+                return SCORepackResult.Failure(message, exitCode, result.StandardError);
             }
+
+            return SCORepackResult.Success(outputFolder ?? Path.GetDirectoryName(inputScoFile), result.StandardOutput);
         }
         catch (Exception ex)
         {
@@ -390,21 +385,10 @@ public static class MBSCOHelpers
         {
             try
             {
-                // Try to clear readonly attribute if file exists
+                // Try to clear readonly attribute if file exists (best effort on Unix)
                 if (File.Exists(destination))
                 {
-                    try
-                    {
-                        FileAttributes attrs = File.GetAttributes(destination);
-                        if ((attrs & FileAttributes.ReadOnly) == FileAttributes.ReadOnly)
-                        {
-                            File.SetAttributes(destination, attrs & ~FileAttributes.ReadOnly);
-                        }
-                    }
-                    catch
-                    {
-                        // Ignore attribute errors, try copy anyway
-                    }
+                    MBFileSystemUtil.ClearReadOnlyAttribute(destination);
                     
                     // Try to delete first to release any handles
                     try
@@ -444,88 +428,110 @@ public static class MBSCOHelpers
     }
     
     /// <summary>
-    /// Force copy a file, killing any processes that might have it locked.
-    /// Use with caution - this is aggressive.
+    /// Force copy a file using managed retries only (clears read-only attributes, retries on
+    /// transient failures). No cmd.exe / shell fallback.
     /// </summary>
     public static bool ForceCopyFile(string source, string destination, out string error)
     {
         error = null;
-        
-        // First try normal copy
-        if (TryCopyFile(source, destination, out error))
+
+        if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(destination))
+        {
+            error = "Source and destination paths are required.";
+            return false;
+        }
+
+        if (!File.Exists(source))
+        {
+            error = $"Source file not found: {source}";
+            return false;
+        }
+
+        // First try managed copy with retries
+        if (TryCopyFile(source, destination, out error, 3, 150))
             return true;
-        
-        // If that failed, try using shell copy (cmd /c copy)
+
+        // Extra attempt after clearing read-only attributes and ensuring parent directory exists
         try
         {
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = "cmd.exe",
-                Arguments = $"/c copy /Y \"{source}\" \"{destination}\"",
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-            
-            using (var process = Process.Start(startInfo))
-            {
-                process.WaitForExit(5000);
-                if (process.ExitCode == 0)
-                    return true;
-                    
-                error = process.StandardError.ReadToEnd();
-            }
+            string parent = Path.GetDirectoryName(Path.GetFullPath(destination));
+            if (!string.IsNullOrEmpty(parent) && !Directory.Exists(parent))
+                Directory.CreateDirectory(parent);
+
+            MBFileSystemUtil.ClearReadOnlyAttribute(destination);
+            File.Copy(source, destination, true);
+            error = null;
+            return true;
         }
         catch (Exception ex)
         {
-            error = $"Shell copy failed: {ex.Message}";
+            error = $"Force copy failed: {ex.Message}";
+            return false;
         }
-        
-        return false;
     }
     
-    private static string BuildCommandArgs(SCORepackSettings settings)
+    private static List<string> BuildCommandArgList(SCORepackSettings settings)
     {
-        string args = $"\"{settings.inputFolder}\"";
-        
+        var args = new List<string> { settings.inputFolder };
+
         if (!string.IsNullOrEmpty(settings.outputSCOPath))
         {
-            args += $" -o \"{settings.outputSCOPath}\"";
+            args.Add("-o");
+            args.Add(settings.outputSCOPath);
         }
-        
-        args += $" -mo {GetSectionArg(settings.missionObjectsMode, settings.missionObjectsDonor)}";
-        args += $" -ai {GetSectionArg(settings.aiMeshMode, settings.aiMeshDonor)}";
-        args += $" -te {GetSectionArg(settings.terrainMode, settings.terrainDonor)}";
-        
+
+        args.Add("-mo");
+        args.Add(GetSectionArgValue(settings.missionObjectsMode, settings.missionObjectsDonor));
+        args.Add("-ai");
+        args.Add(GetSectionArgValue(settings.aiMeshMode, settings.aiMeshDonor));
+        args.Add("-te");
+        args.Add(GetSectionArgValue(settings.terrainMode, settings.terrainDonor));
+
         return args;
     }
+
+    private static string BuildCommandArgs(SCORepackSettings settings)
+    {
+        return FormatArgsForLog(BuildCommandArgList(settings));
+    }
+
+    private static string FormatArgsForLog(IEnumerable<string> args)
+    {
+        var parts = new List<string>();
+        foreach (string arg in args)
+        {
+            if (string.IsNullOrEmpty(arg))
+            {
+                parts.Add("\"\"");
+            }
+            else if (arg.IndexOfAny(new[] { ' ', '\t', '"' }) >= 0)
+            {
+                parts.Add("\"" + arg.Replace("\"", "\\\"") + "\"");
+            }
+            else
+            {
+                parts.Add(arg);
+            }
+        }
+        return string.Join(" ", parts);
+    }
     
-    private static string GetSectionArg(SectionMode mode, string donorPath)
+    private static string GetSectionArgValue(SectionMode mode, string donorPath)
     {
         return mode switch
         {
             SectionMode.Repack => "repack",
             SectionMode.Keep => "keep",
             SectionMode.Empty => "empty",
-            SectionMode.Donor => $"\"{donorPath}\"",
+            SectionMode.Donor => donorPath,
             _ => "repack"
         };
     }
     
-    /// <summary>Open a folder in the system file explorer</summary>
+    /// <summary>Open a folder in the system file explorer (best effort; never throws).</summary>
     public static void OpenFolder(string path)
     {
-        if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
-            return;
-        
-#if UNITY_EDITOR_WIN
-        Process.Start("explorer.exe", path.Replace("/", "\\"));
-#elif UNITY_EDITOR_OSX
-        Process.Start("open", path);
-#elif UNITY_EDITOR_LINUX
-        Process.Start("xdg-open", path);
-#endif
+        MBPlatformIntegration.OpenFolder(path);
     }
     
     /// <summary>Open file location in system file explorer</summary>

@@ -304,12 +304,12 @@ public static class TerrainPaletteHelpers
             if (brf == null || string.IsNullOrEmpty(brf.FolderPath))
                 continue;
 
-            string texturesDir = Path.Combine(brf.FolderPath, "Textures");
-            if (!Directory.Exists(texturesDir))
+            string texturesDir = MBFileSystemUtil.ResolveDirectoryCaseInsensitive(brf.FolderPath, "Textures");
+            if (string.IsNullOrEmpty(texturesDir))
                 continue;
 
             // Check for the DDS file (case-insensitive)
-            var files = Directory.GetFiles(texturesDir, "*.dds");
+            var files = MBFileSystemUtil.GetFilesCaseInsensitive(texturesDir, "*.dds");
             foreach (var file in files)
             {
                 string name = Path.GetFileNameWithoutExtension(file);
@@ -326,11 +326,11 @@ public static class TerrainPaletteHelpers
     /// </summary>
     private static void DDSToPNG(string ddsPath, string outputPath, bool isNormalMap = false)
     {
-        string texConvPath = MBPathHelpers.TexConvPath();
+        MBToolResolution texConvResolution = MBToolResolver.Resolve(MBTool.TexConv);
 
-        if (!File.Exists(texConvPath))
+        if (!texConvResolution.IsAvailable)
         {
-            Debug.LogError($"TexConv.exe not found at {texConvPath}");
+            Debug.LogError(texConvResolution.ErrorMessage);
             return;
         }
 
@@ -346,43 +346,35 @@ public static class TerrainPaletteHelpers
 
         Directory.CreateDirectory(outputDir);
 
-        // Delete existing file
+        // Delete existing file (Unix-safe attribute handling)
         if (File.Exists(absOutputPath))
         {
-            try
+            if (!MBFileSystemUtil.TryDeleteFile(absOutputPath, out string deleteError))
             {
-                File.SetAttributes(absOutputPath, FileAttributes.Normal);
-                File.Delete(absOutputPath);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError($"Failed to delete existing PNG: {absOutputPath}. Error: {ex.Message}");
+                Debug.LogError($"Failed to delete existing PNG: {absOutputPath}. Error: {deleteError}");
                 return;
             }
         }
 
-        var psi = new ProcessStartInfo
+        var arguments = new[]
         {
-            FileName = texConvPath,
-            Arguments = $"\"{absDdsPath}\" -ft png -srgb -y -o \"{outputDir}\" -nologo",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
+            absDdsPath,
+            "-ft", "png",
+            "-srgb",
+            "-y",
+            "-o", outputDir,
+            "-nologo"
         };
 
-        using var process = new Process { StartInfo = psi };
-        process.Start();
-        string output = process.StandardOutput.ReadToEnd();
-        string error = process.StandardError.ReadToEnd();
-        process.WaitForExit();
+        MBProcessResult result = MBProcessRunner.RunPath(
+            texConvResolution.Path, arguments, Path.GetDirectoryName(texConvResolution.Path), MBProcessRunner.DefaultTimeoutMs);
 
-        if (!string.IsNullOrEmpty(error))
-            Debug.LogError($"TexConv Error: {error}");
+        if (!string.IsNullOrEmpty(result.StandardError))
+            Debug.LogError($"TexConv Error: {result.StandardError}");
 
-        if (process.ExitCode != 0)
+        if (!result.Success)
         {
-            Debug.LogError($"TexConv failed with exit code {process.ExitCode}. Error: {error}");
+            Debug.LogError($"TexConv failed: {result.ErrorMessage}");
             return;
         }
 
