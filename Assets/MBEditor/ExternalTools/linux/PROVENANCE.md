@@ -25,10 +25,11 @@
 - 许可证/授权：`ms_converter.exe` 由 UnityMBToolset 上游仓库随工程一并分发，仓库内未附带独立的 converter 许可证文件；本目录内容是该仓库内置工具的源码恢复与 Python 3 适配，未从外部引入第三方代码。如上游作者另有许可证声明，以该声明为准。
 - Python 2 → 3 移植方式：对 20 个脚本执行 `lib2to3` 机械转换并修正 `ensure_unicode_recursive` 的字节/字符串分支（Python 3 中 `str` 不再有 `.decode()`）；转换逻辑、字段与排序保持原样。
 - 真实 Python 2 Module System 源兼容（Phase 2）：新增 `ms_converters/_py2compat.py`。官方 TaleWorlds Module System 1.171 的模块源码仍是 Python 2（`print` 语句、`xrange` 等），因此 `ms_converter` 预加载与转换器 exec 回退使用该兼容层：
-  - 仅当 Python 3 解析失败时在内存用 `lib2to3.fixes.fix_print` 翻译 `print` 语法（不改写磁盘源文件）；
+  - 仅当 Python 3 解析失败时在内存用纯标准库（`tokenize`）的 `print` 语句翻译器翻译 Python 2 `print` 语法（不改写磁盘源文件；语义对齐 `lib2to3.fixes.fix_print`：`print`、`print a, b`、尾逗号 `end=" "`、`print >>f, ...`、`print (a, b)` 元组；不依赖已在 Python 3.13 移除的 `lib2to3`）；
   - 为源模块注入 Python 2 内建兼容名（`xrange`/`long`/`unicode`/`basestring`/`raw_input`/`unichr`/`reduce`/`cmp`/`execfile`/`file`），并通过源目录 `sys.meta_path` 导入钩子覆盖传递导入；
   - 预加载阶段重定向 stdout，保证 `--json` 标准输出不被源码顶层 `print` 污染；源码写文件仍被屏蔽且不生成 `__pycache__`。
   - 该兼容层同样适用于仓库内合成 fixture（已加入 Python 2 `print`/`xrange` 探针，见 `scripts/linux/smoke_tools.sh`）。
+  - Python 3.13+ 兼容：不再依赖已在 Python 3.13 移除的 `lib2to3`（仅用标准库 `tokenize`）；GitHub Actions 托管 runner（Python 3.14）与本地 Python 3.12 均验证 20/20，输出逐字节一致。
 - CLI 兼容性：
   - 支持 `--list/-l [--json]`、`--converter/-c`、`--all/-a`、`--source/-s`、`--output/-o`、`--filename/-f`、`--json`、`--quiet/-q`，退出码与 `docs/cli_api.md` 一致；
   - 与 Windows 基线对照（合成 Module_system）：20/20 converter 成功，输出 JSON 深度比较一致（`compare_ms_json.py` 归一化 Python 2 `hex(long)` 的尾缀 `L`；其余字段一致）；

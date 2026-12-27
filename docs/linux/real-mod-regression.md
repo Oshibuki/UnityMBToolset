@@ -156,11 +156,12 @@
 
 - 对全部 118 个真实 `.py` 做 Python 3 语法扫描：35 个解析失败，其中转换器加载链仅上述 4 个；其余为 `process_*.py` 打包构建脚本（`ms_converter` 不执行；其中 2 个有 tab/空格混用）。如用户要直接用 Python 3 运行官方 `process_*.py`，仍需 Python 2 或另行兼容化（选项：用 Python 2 运行；或对脚本单独 2to3 + 缩进修正）。
 - 修复全部位于本项目职责内的 Linux 工具层，**不改动官方源文件**：
-  1. 新增 `Assets/MBEditor/ExternalTools/linux/ms_converters/_py2compat.py`：仅当 Python 3 解析失败时用内存中的 `lib2to3.fixes.fix_print` 翻译 Python 2 `print` 语法（TabError 时 expandtabs 重试）；为源模块注入 Python 2 内建兼容名（`xrange`/`long`/`unicode`/`basestring`/`raw_input`/`unichr`/`reduce`/`cmp`/`execfile`/`file`），并按模块提供独立 builtins，避免污染转换器自身；
+  1. 新增 `Assets/MBEditor/ExternalTools/linux/ms_converters/_py2compat.py`：仅当 Python 3 解析失败时用内存中的纯标准库（`tokenize`）`print` 语句翻译器翻译 Python 2 `print` 语法（语义对齐 `lib2to3.fixes.fix_print`，TabError 时 expandtabs 重试；不依赖 Python 3.13 已移除的 `lib2to3`，Python 3.12/3.13+ 均可用）；为源模块注入 Python 2 内建兼容名（`xrange`/`long`/`unicode`/`basestring`/`raw_input`/`unichr`/`reduce`/`cmp`/`execfile`/`file`），并按模块提供独立 builtins，避免污染转换器自身；
   2. `ms_converter` 预加载改用兼容加载器，并在运行转换器期间安装 `sys.meta_path` 源目录导入钩子，覆盖 `header_*`/`module_*`/`ID_*` 传递导入；预加载时重定向 stdout，防止源码顶层 `print` 污染 `--json` 输出；
   3. `convert_skyboxes.py` 优先复用兼容预加载模块并保留兼容 exec 回退；`convert_ground_specs.py` 的 exec 回退使用同一兼容加载器；
   4. 转换过程仍屏蔽源码写文件操作（`open` 写返回 dummy），且 `sys.dont_write_bytecode=True`；运行前后官方源码树大小/mtime 哈希一致、无 `__pycache__`/`*_full.json` 残留。
 - 修复后 Linux 原生 `ms_converter` 对真实 Module System 1.171：**20/20 成功**（合并目录 CLI 与向导使用的分目录调用均 20/20），`--json` 输出为干净 JSON。
+- **Python 3.13+ 兼容（CI 托管 runner 修复）**：GitHub Actions `ubuntu-latest`（ubuntu-26.04）使用 Python 3.14，`lib2to3` 已在 Python 3.13 移除，原 `_py2compat.py` 会因 `ModuleNotFoundError: No module named 'lib2to3'` 导致 4 个 Python 2 源转换器失败。`_py2compat.py` 改为纯标准库 `tokenize` 实现 Python 2 `print` 语句翻译（语义对齐 `lib2to3.fixes.fix_print`：`print`、`print a, b`、尾逗号 `end=" "`、`print >>f, ...`、`print (a, b)` 元组；`print (x)`/`print()` 保持不变），不依赖 `lib2to3`。在 Python 3.12.13 与 3.13.18 下分别验证：合成 fixture 20/20 且 JSON 与 Windows 基线一致；真实 Module System 1.171 `--all` 与向导逐文件调用均 20/20；两版本输出逐字节一致；与旧 `lib2to3` 实现的真实源码输出逐字节一致；`check_release.py` 13 项与 `smoke_tools.sh` 全绿；源目录无 `__pycache__`/`*_full.json` 残留。`check_release.py` 新增两条防回归检查（`_py2compat.py` 不得 import `lib2to3`、翻译器功能探针）。
 
 ### 4.3 20 个 converter 真实数据结果（官方 Module System 1.171）
 
@@ -306,7 +307,7 @@ Windows 基线：同一源码用 Wine 11 运行仓库内原 `ms_converter.exe`�
 
 - `bash scripts/linux/smoke_tools.sh`：PASS（SCO、ms_converter 20/20 真实 Python 2 风格
   fixture 转换并与 Windows 基线匹配、texconv 未压缩用例、brf_sync、TerrainGenerator、地形容差自检）。
-- `bash scripts/linux/verify.sh`：PASS（release checks 11 项 + 新增 `_py2compat.py` 检查、smoke、
+- `bash scripts/linux/verify.sh`：PASS（release checks 13 项（含 `_py2compat.py` 无 `lib2to3` 依赖与翻译器功能探针）、smoke、
   编译 0 error、EditMode **73/73**：既有 67 + 前序真实回归 5 + Phase 2 新增 1）。
 - `bash scripts/linux/verify_gpu.sh`：PASS（20 项检查全绿：10 个内置 shader 编译 +
   `HatchlingErosion` 合成 Dispatch + `TintComposite` 合成 Dispatch，OpenGLCore / llvmpipe）。
