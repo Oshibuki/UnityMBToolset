@@ -7,6 +7,10 @@ port, so it must still be able to load those sources without modifying the
 user's Module System directory. This module translates Python 2 syntax in
 memory (print statements) and provides the small set of Python 2 builtins used
 by real module data files. Source files on disk are never rewritten.
+
+The print-statement translation is implemented with the standard library
+tokenize module only: lib2to3 was removed in Python 3.13, so the converter must
+keep working on Python 3.13+ (including GitHub Actions hosted runners).
 """
 
 import ast
@@ -15,25 +19,139 @@ import functools
 import importlib.abc
 import importlib.util
 import io
-import logging
 import os
 import sys
 import tokenize
-import warnings
 
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-warnings.filterwarnings("ignore", message=".*lib2to3.*")
+_OPEN_BRACKETS = {"(": ")", "[": "]", "{": "}"}
+_CLOSE_BRACKETS = frozenset((")", "]", "}"))
+_SKIP_TOKEN_TYPES = frozenset((tokenize.NL, tokenize.COMMENT, tokenize.ENCODING))
+# Operators that make a leading "print" a name/expression instead of a statement
+# (e.g. "print = 1", "print.attr"). Everything else after a statement-initial
+# "print" is a Python 2 print argument list (including "print [1, 2]").
+_NOT_PRINT_STATEMENT_OPS = frozenset(("=", "."))
+# Keywords that may introduce an inline suite after ':' (e.g. "if x: print 1").
+_SUITE_KEYWORDS = frozenset((
+    "if", "elif", "else", "for", "while", "try", "except", "finally", "with",
+    "def", "class",
+))
 
-_TRANSLATOR = None
+
+def _line_offsets(text):
+    offsets = [0]
+    index = 0
+    while True:
+        newline = text.find("\n", index)
+        if newline == -1:
+            break
+        index = newline + 1
+        offsets.append(index)
+    return offsets
 
 
-def _get_translator():
-    global _TRANSLATOR
-    if _TRANSLATOR is None:
-        logging.getLogger("lib2to3").setLevel(logging.ERROR)
-        from lib2to3 import refactor
-        _TRANSLATOR = refactor.RefactoringTool(["lib2to3.fixes.fix_print"])
-    return _TRANSLATOR
+def _offset(offsets, pos):
+    row, col = pos
+    return offsets[row - 1] + col
+
+
+def _next_significant(tokens, index):
+    while index < len(tokens):
+        token_type = tokens[index].type
+        if token_type in _SKIP_TOKEN_TYPES or token_type in (tokenize.INDENT, tokenize.DEDENT):
+            index += 1
+            continue
+        return index
+    return index
+
+
+def _statement_tokens(tokens, start_index):
+    """Collect the tokens of one Python 2 print statement argument list.
+
+    Stops at the logical NEWLINE, a top-level ';', or a top-level comment.
+    Returns (arg_tokens, end_index) where end_index is the first token that
+    belongs to the next statement.
+    """
+    arg_tokens = []
+    depth = 0
+    index = start_index
+    while index < len(tokens):
+        tok = tokens[index]
+        if tok.type == tokenize.OP:
+            if tok.string in _OPEN_BRACKETS:
+                depth += 1
+            elif tok.string in _CLOSE_BRACKETS:
+                depth = max(0, depth - 1)
+            elif depth == 0 and tok.string == ";":
+                break
+        elif depth == 0 and tok.type in (tokenize.NEWLINE, tokenize.COMMENT, tokenize.ENDMARKER):
+            break
+        arg_tokens.append(tok)
+        index += 1
+    return arg_tokens, index
+
+
+def _top_level_comma(tokens, index):
+    """Return True when tokens[index] is a ',' outside any bracket."""
+    depth = 0
+    for tok in tokens[:index]:
+        if tok.type == tokenize.OP:
+            if tok.string in _OPEN_BRACKETS:
+                depth += 1
+            elif tok.string in _CLOSE_BRACKETS:
+                depth = max(0, depth - 1)
+    tok = tokens[index]
+    return tok.type == tokenize.OP and tok.string == "," and depth == 0
+
+
+def _parse_print_args(tokens):
+    """Split print arguments into (redirect_file_tokens, arg_tokens, trailing_comma)."""
+    if not tokens:
+        return [], [], False
+    file_tokens = []
+    if tokens[0].type == tokenize.OP and tokens[0].string == ">>":
+        depth = 0
+        index = 1
+        while index < len(tokens):
+            tok = tokens[index]
+            if tok.type == tokenize.OP:
+                if tok.string in _OPEN_BRACKETS:
+                    depth += 1
+                elif tok.string in _CLOSE_BRACKETS:
+                    depth = max(0, depth - 1)
+                elif tok.string == "," and depth == 0:
+                    break
+            file_tokens.append(tok)
+            index += 1
+        tokens = tokens[index + 1:] if index < len(tokens) else []
+        if not file_tokens:
+            raise SyntaxError("print >> requires a file expression")
+        if not tokens:
+            return file_tokens, [], False
+    trailing_comma = False
+    last = len(tokens) - 1
+    while last >= 0 and tokens[last].type in (tokenize.NL, tokenize.COMMENT):
+        last -= 1
+    if last >= 0 and _top_level_comma(tokens, last):
+        trailing_comma = True
+        tokens = tokens[:last]
+    return file_tokens, tokens, trailing_comma
+
+
+def _span_text(text, offsets, tokens):
+    start = _offset(offsets, tokens[0].start)
+    end = _offset(offsets, tokens[-1].end)
+    return text[start:end]
+
+
+def _format_print_call(text, offsets, file_tokens, arg_tokens, trailing_comma):
+    parts = []
+    if arg_tokens:
+        parts.append(_span_text(text, offsets, arg_tokens))
+    if trailing_comma:
+        parts.append('end=" "')
+    if file_tokens:
+        parts.append("file=" + _span_text(text, offsets, file_tokens))
+    return "print(" + ", ".join(parts) + ")"
 
 
 def _decode_source(raw, filename):
@@ -47,8 +165,143 @@ def _decode_source(raw, filename):
         return raw.decode("latin-1")
 
 
+def _paren_group_end(tokens, open_index):
+    """Return the index of the matching ')' for tokens[open_index] '(' or -1."""
+    depth = 0
+    for index in range(open_index, len(tokens)):
+        tok = tokens[index]
+        if tok.type == tokenize.OP:
+            if tok.string in _OPEN_BRACKETS:
+                depth += 1
+            elif tok.string in _CLOSE_BRACKETS:
+                depth -= 1
+                if depth == 0:
+                    return index
+    return -1
+
+
 def translate_py2_source(text, filename):
-    return str(_get_translator().refactor_string(text, filename or "<string>"))
+    """Translate Python 2 print statements in memory using tokenize only.
+
+    Mirrors the subset of lib2to3.fixes.fix_print needed by Module System
+    sources: bare print, print args (with optional trailing comma -> end=\" \"),
+    print >>file, args -> file=..., and print (a, b) tuples (kept as a tuple
+    argument). Expressions and line endings are kept verbatim; text inside
+    strings/comments is never touched.
+    """
+    tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    offsets = _line_offsets(text)
+    replacements = []
+    statement_start = True
+    statement_keyword = None
+    last_significant = None
+    depth = 0
+    index = 0
+    while index < len(tokens):
+        tok = tokens[index]
+        if tok.type in _SKIP_TOKEN_TYPES:
+            index += 1
+            continue
+        if tok.type in (tokenize.INDENT, tokenize.DEDENT, tokenize.NEWLINE):
+            statement_start = True
+            statement_keyword = None
+            last_significant = None
+            depth = 0
+            index += 1
+            continue
+        if tok.type == tokenize.OP:
+            if tok.string in _OPEN_BRACKETS:
+                depth += 1
+                statement_start = False
+            elif tok.string in _CLOSE_BRACKETS:
+                depth = max(0, depth - 1)
+                statement_start = False
+            elif depth == 0 and tok.string == ";":
+                statement_start = True
+                statement_keyword = None
+            elif depth == 0 and tok.string == ":":
+                statement_start = True
+            else:
+                statement_start = False
+            last_significant = tok
+            index += 1
+            continue
+        if tok.type == tokenize.NAME and tok.string == "print" and depth == 0 and statement_start:
+            # Inside an annotation (e.g. "x: print") ':' is not a suite colon.
+            if (last_significant is not None and last_significant.type == tokenize.OP
+                    and last_significant.string == ":"
+                    and statement_keyword not in _SUITE_KEYWORDS):
+                statement_start = False
+                last_significant = tok
+                index += 1
+                continue
+            next_index = _next_significant(tokens, index + 1)
+            next_tok = tokens[next_index] if next_index < len(tokens) else None
+            if next_tok is None or next_tok.type in (tokenize.NEWLINE, tokenize.ENDMARKER) or (
+                    next_tok.type == tokenize.OP and next_tok.string == ";"):
+                start = _offset(offsets, tok.start)
+                end = _offset(offsets, tok.end)
+                replacements.append((start, end, "print()"))
+                statement_start = False
+                last_significant = tok
+                index += 1
+                continue
+            if next_tok.type == tokenize.OP and next_tok.string == "(":
+                close_index = _paren_group_end(tokens, next_index)
+                arg_tokens, end_index = _statement_tokens(tokens, index + 1)
+                if close_index != -1 and end_index == close_index + 1:
+                    inner = [t for t in tokens[next_index + 1:close_index] if t.type not in _SKIP_TOKEN_TYPES]
+                    if not inner or (len(inner) == 1 and inner[0].type in (tokenize.NAME, tokenize.STRING)):
+                        # "print (x)" / "print ()" — already a valid Python 3
+                        # call with identical meaning; leave it untouched.
+                        statement_start = False
+                        last_significant = tok
+                        index += 1
+                        continue
+                    # "print (x + 1)" / "print (a, b)" — parenthesized expression in
+                    # a Python 2 print statement; wrap like lib2to3 does.
+                    call = "print((" + _span_text(text, offsets, inner) + "))"
+                    last_tok = tokens[close_index]
+                    replacements.append((_offset(offsets, tok.start),
+                                         _offset(offsets, last_tok.end), call))
+                    statement_start = False
+                    last_significant = last_tok
+                    index = end_index
+                    continue
+                # More tokens after the closing paren (e.g. 'print (a, b), c'):
+                # Python 2 print statement whose first argument starts with a
+                # parenthesized expression — fall through to the general case.
+            if next_tok.type == tokenize.OP and next_tok.string in _NOT_PRINT_STATEMENT_OPS:
+                statement_start = False
+                last_significant = tok
+                index += 1
+                continue
+            arg_tokens, end_index = _statement_tokens(tokens, index + 1)
+            file_tokens, arg_tokens, trailing_comma = _parse_print_args(arg_tokens)
+            call = _format_print_call(text, offsets, file_tokens, arg_tokens, trailing_comma)
+            start = _offset(offsets, tok.start)
+            last_tok = tokens[end_index - 1]
+            end = _offset(offsets, last_tok.end)
+            replacements.append((start, end, call))
+            statement_start = False
+            last_significant = last_tok
+            index = end_index
+            continue
+        if statement_start and tok.type == tokenize.NAME and statement_keyword is None:
+            statement_keyword = tok.string
+        statement_start = False
+        last_significant = tok
+        index += 1
+    if not replacements:
+        return text
+    parts = []
+    last = 0
+    for start, end, replacement in sorted(replacements):
+        parts.append(text[last:start])
+        parts.append(replacement)
+        last = end
+    parts.append(text[last:])
+    return "".join(parts)
 
 
 def compile_source(raw, filename):

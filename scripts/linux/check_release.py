@@ -5,7 +5,9 @@ Verifies dead Windows assets are removed, active Windows tools remain, Linux too
 present/executable, no production C# directly references .exe outside the platform
 adaptation layer, and the release docs/scripts/CI configuration exist.
 """
+import importlib.util
 import os
+import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -186,6 +188,39 @@ with open(rel("scripts/linux/verify.sh"), encoding="utf-8", errors="replace") as
     verify = handle.read()
 if "check_release.py" not in verify:
     fail("scripts/linux/verify.sh does not run check_release.py")
+
+# 7) Python 2 compatibility layer must not depend on lib2to3 (removed in Python 3.13).
+# The ms_converter tool is a Python 3 script, so CI hosted runners (Python 3.14) and
+# user machines on 3.13+ must still translate legacy Module System sources.
+PY2COMPAT = "Assets/MBEditor/ExternalTools/linux/ms_converters/_py2compat.py"
+with open(rel(PY2COMPAT), encoding="utf-8", errors="replace") as handle:
+    py2compat_source = handle.read()
+_py2compat_imports = [line.strip() for line in py2compat_source.splitlines()
+                        if re.match(r"^\s*(from\s+lib2to3\b|import\s+lib2to3\b)", line)]
+if _py2compat_imports:
+    fail("_py2compat.py must not import lib2to3 (removed in Python 3.13): " + "; ".join(_py2compat_imports))
+else:
+    ok("_py2compat.py has no lib2to3 dependency (Python 3.13+ compatible)")
+
+# 8) Functional probe: translate a legacy Python 2 print source with the shipped helper.
+# Keep the Assets/ tree clean: do not write __pycache__ next to the helper.
+_dont_write_bytecode_was = sys.dont_write_bytecode
+sys.dont_write_bytecode = True
+_py2compat_spec = importlib.util.spec_from_file_location("_umb_py2compat_probe", rel(PY2COMPAT))
+_py2compat_probe = importlib.util.module_from_spec(_py2compat_spec)
+try:
+    _py2compat_spec.loader.exec_module(_py2compat_probe)
+    _probe_src = 'x = 1\nprint "legacy", x,\nif x:\n    print >>sys.stderr, "warn"\n'
+    _translated = _py2compat_probe.translate_py2_source(_probe_src, "<probe>")
+    compile(_translated, "<probe>", "exec")
+    if 'print("legacy", x, end=" ")' not in _translated or 'print("warn", file=sys.stderr)' not in _translated:
+        fail("_py2compat.py print translation produced unexpected output: %r" % _translated)
+    else:
+        ok("_py2compat.py translates Python 2 print statements (probe compiles)")
+except Exception as _probe_error:
+    fail("_py2compat.py functional probe failed: %s: %s" % (type(_probe_error).__name__, _probe_error))
+finally:
+    sys.dont_write_bytecode = _dont_write_bytecode_was
 
 if errors:
     print("[release] FAILED: %d issue(s)" % len(errors), file=sys.stderr)
